@@ -1,0 +1,2200 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>天启：水脉纪元 · 资本终极版</title>
+<style>
+    :root {
+        --bg: #0f172a;
+        --panel: #1e293b;
+        --text: #e2e8f0;
+        --water-surface: #38bdf8;
+        --water-ground: #3b82f6;
+        --gold: #fbbf24;
+        --danger: #ef4444;
+        --forest: #4ade80;
+        --pollution: #a855f7;
+    }
+    * { box-sizing: border-box; user-select: none; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+    body {
+        margin: 0; padding: 15px; background: var(--bg); color: var(--text);
+        display: flex; flex-direction: column; align-items: center; min-height: 100vh;
+        background-image: radial-gradient(circle at 50% 0%, #1e1b4b 0%, transparent 80%);
+        overflow-x: hidden; transition: background 0.5s; position: relative;
+    }
+
+    /* === 全局播报系统（跑马灯） === */
+    .broadcast-bar {
+        width: 100%; max-width: 1500px; height: 30px; background: rgba(0,0,0,0.5);
+        border-radius: 6px; margin-bottom: 10px; overflow: hidden;
+        display: flex; align-items: center; border-left: 4px solid var(--gold);
+    }
+    .broadcast-text {
+        white-space: nowrap; font-size: 0.85em; color: #cbd5e1; font-weight: bold;
+        animation: marquee 20s linear infinite; padding-left: 100%;
+    }
+    @keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
+
+    /* 全局天象滤镜 */
+    .weather-storm { animation: stormFlash 0.4s infinite alternate; }
+    .weather-drought { background-color: #3d1a1a !important; }
+    .weather-bloom { background-color: #064e3b !important; }
+    .weather-acid { background-color: #2b1a3d !important; filter: hue-rotate(40deg) saturate(1.4); }
+    @keyframes stormFlash { 0% { filter: brightness(1) contrast(1); } 100% { filter: brightness(0.6) contrast(1.2) hue-rotate(15deg); } }
+
+    #lightning-flash { position: fixed; inset: 0; background: #fff; z-index: 50; pointer-events: none; opacity: 0; }
+    .lightning-strike { animation: lightning 0.6s ease-out; }
+    @keyframes lightning { 0% { opacity: 0; } 10% { opacity: 0.8; } 20% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
+
+    .heatwave-overlay {
+        position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0;
+        background: repeating-linear-gradient(0deg, transparent, transparent 10px, rgba(255,0,0,0.05) 10px, rgba(255,0,0,0.05) 20px);
+        animation: heatShimmer 2s infinite linear; transition: opacity 0.5s;
+    }
+    @keyframes heatShimmer { 0% { transform: translateY(0); } 100% { transform: translateY(-20px); } }
+    .heatwave-active .heatwave-overlay { opacity: 1; }
+
+    /* 震屏效果 */
+    .shake { animation: shakeScreen 0.4s cubic-bezier(.36,.07,.19,.97) both; }
+    @keyframes shakeScreen {
+        10%, 90% { transform: translate3d(-2px, 0, 0); }
+        20%, 80% { transform: translate3d(4px, 0, 0); }
+        30%, 50%, 70% { transform: translate3d(-6px, 0, 0); }
+        40%, 60% { transform: translate3d(6px, 0, 0); }
+    }
+
+    /* 头部 */
+    .header {
+        width: 100%; max-width: 1500px; display: flex; justify-content: space-between; align-items: center;
+        background: rgba(30, 41, 59, 0.9); padding: 12px 25px; border-radius: 12px;
+        border: 1px solid #334155; margin-bottom: 15px; z-index: 100; box-shadow: 0 0 20px rgba(56, 189, 248, 0.1);
+    }
+    .header h1 { margin: 0; font-size: 1.4em; color: var(--water-surface); text-shadow: 0 0 10px var(--water-surface); letter-spacing: 2px;}
+    .header-stats { display: flex; gap: 20px; font-weight: bold; font-size: 1em; align-items:center;}
+    
+    /* 全球生态指数条 */
+    .global-bar-box { display: flex; flex-direction: column; width: 285px; gap: 5px; font-size: 0.85em;}
+    .global-bar-bg { position: relative; height: 13px; background: #0f172a; border-radius: 7px; overflow: hidden; border: 1px solid #334155; }
+    .global-bar-mid { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,0.6); transform: translateX(-50%); z-index: 2; }
+    .global-bar-fill { position: absolute; top: 0; height: 100%; left: 50%; width: 0; background: linear-gradient(90deg, #38bdf8, #4ade80); transition: left 1s cubic-bezier(.22,1,.36,1), width 1s cubic-bezier(.22,1,.36,1), background 0.5s; box-shadow: 0 0 12px #38bdf8;}
+    .bar-flash { animation: barFlash 0.9s ease-out; }
+    @keyframes barFlash { 0% { filter: brightness(1); } 30% { filter: brightness(2.4); box-shadow: 0 0 26px #fff; } 100% { filter: brightness(1); } }
+    .delta-pop { animation: deltaPop 0.5s ease-out; display: inline-block; }
+    @keyframes deltaPop { 0% { transform: scale(0.6); opacity: 0; } 45% { transform: scale(1.3); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+
+    .game-board {
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); 
+        gap: 15px; width: 100%; max-width: 1500px; margin-bottom: 15px; position: relative; z-index: 10;
+    }
+
+    /* 玩家面板 */
+    .player-panel {
+        background: var(--panel); border-radius: 16px; padding: 12px; position: relative;
+        border: 2px solid #334155; transition: all 0.3s ease; overflow: hidden;
+        display: flex; flex-direction: column; box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    }
+    
+    /* 死亡状态遮罩层 */
+    .death-overlay {
+        position: absolute; inset: 0; z-index: 100;
+        background: rgba(10, 10, 10, 0.92); backdrop-filter: blur(4px);
+        display: flex; flex-direction: column; justify-content: center; align-items: center;
+        padding: 20px; text-align: center; border-radius: 14px; pointer-events: none;
+    }
+    .death-skull { font-size: 4em; margin-bottom: 10px; filter: drop-shadow(0 0 15px red); }
+    .death-title { font-size: 1.5em; font-weight: bold; color: var(--danger); margin-bottom: 15px; text-shadow: 0 0 10px red; letter-spacing: 2px;}
+    .death-reason-box { 
+        background: rgba(255, 255, 255, 0.1); border-left: 4px solid var(--danger); 
+        padding: 12px; border-radius: 0 8px 8px 0; text-align: left; 
+        font-size: 0.9em; line-height: 1.6; color: #e2e8f0;
+    }
+    .death-reason-box b { color: #fca5a5; }
+
+    .city-title { font-size: 1.2em; font-weight: bold; border-bottom: 1px solid #334155; padding-bottom: 6px; margin-bottom: 8px; display: flex; justify-content: space-between; flex-wrap: wrap; color: #f8fafc;}
+    .city-trait { font-size: 0.7em; color: #94a3b8; font-weight: normal; display: block; width: 100%; margin-top: 3px; }
+
+    /* 数值条 */
+    .stat-row { display: flex; justify-content: space-between; font-size: 0.85em; margin-bottom: 6px; }
+    .stat-bar-bg { height: 8px; background: #0f172a; border-radius: 4px; overflow: hidden; margin-top: 3px; }
+    .stat-bar-fill { height: 100%; transition: width 0.5s ease; }
+    
+    /* 水脉双进度条颜色 */
+    .fill-ground { background: linear-gradient(90deg, #1d4ed8, #3b82f6); box-shadow: 0 0 10px #1d4ed8; }
+    .fill-surface { background: linear-gradient(90deg, #0ea5e9, #38bdf8); box-shadow: 0 0 10px #38bdf8; }
+    .fill-pollution { background: linear-gradient(90deg, #7e22ce, #a855f7); box-shadow: 0 0 10px var(--pollution); }
+
+    /* 水循环全景动画区 */
+    .cycle-area {
+        height: 220px; background: linear-gradient(to bottom, #0f172a 50%, #1e293b 50%); 
+        border-radius: 12px; margin: 10px 0; position: relative; overflow: hidden; border: 1px solid #334155;
+        transition: filter 0.5s, background 0.5s; box-shadow: inset 0 0 30px rgba(0,0,0,0.8);
+    }
+    .cycle-area.area-storm { filter: brightness(0.6) contrast(1.2) hue-rotate(20deg); }
+    .cycle-area.area-drought { filter: sepia(1) saturate(2) hue-rotate(-30deg); }
+    .cycle-area.area-transpiration { filter: sepia(0.5) saturate(1.5) hue-rotate(10deg); }
+    .cycle-area.area-acid { filter: hue-rotate(60deg) saturate(1.8) brightness(0.85); }
+
+    /* 天空元素 */
+    .anim-sun { position: absolute; top: 15px; right: 20px; width: 35px; height: 35px; background: #fbbf24; border-radius: 50%; box-shadow: 0 0 30px #fbbf24; animation: sunPulse 2s infinite alternate; z-index: 1; transition: 0.5s;}
+    .cycle-area.area-drought .anim-sun { transform: scale(1.8); background: #ff0000; box-shadow: 0 0 60px #ff0000; }
+    
+    .anim-cloud { position: absolute; top: 20px; left: -60px; font-size: 2.5em; opacity: 0.8; animation: floatCloud 9s linear infinite; z-index: 2;}
+    .cycle-area.area-drought .anim-cloud { opacity: 0; }
+    
+    .anim-rain-box { position: absolute; top: 50px; left: 0; width: 100%; height: 120px; opacity: 0; pointer-events: none; transition: 0.3s; z-index: 3;}
+    .rain-drop { position: absolute; width: 2px; height: 15px; background: var(--water-surface); animation: fall 0.5s linear infinite; border-radius: 2px;}
+
+    /* 山脉 */
+    .anim-mountain-svg { position: absolute; bottom: 72px; left: 5%; width: 140px; height: 100px; z-index: 4; filter: drop-shadow(0 5px 10px rgba(0,0,0,0.6)); }
+
+    /* === 土层：横贯画面的土地，区分地表与地下 === */
+    .anim-soil {
+        position: absolute; bottom: 60px; left: 0; width: 100%; height: 22px; z-index: 7;
+        background: repeating-linear-gradient(0deg, #6b3f1d 0 4px, #7c4a24 4px 8px, #5a3216 8px 11px);
+        border-top: 3px solid #a78b5a; border-bottom: 2px solid #3d2410;
+        box-shadow: 0 3px 12px rgba(0,0,0,0.7), inset 0 2px 4px rgba(255,255,255,0.08);
+    }
+    .anim-soil::before {
+        content: ''; position: absolute; top: -7px; left: 0; width: 100%; height: 6px;
+        background: repeating-linear-gradient(90deg, #4ade80 0 3px, #22c55e 3px 6px, #16a34a 6px 9px);
+        clip-path: polygon(0 100%, 100% 100%, 100% 30%, 96% 75%, 92% 20%, 88% 70%, 84% 25%, 0 60%);
+        filter: drop-shadow(0 -2px 3px rgba(74,222,128,0.5));
+    }
+    .anim-soil::after {
+        content: ''; position: absolute; inset: 0; pointer-events: none;
+        background: repeating-linear-gradient(90deg, transparent 0 14px, rgba(0,0,0,0.25) 14px 15px);
+    }
+    .soil-label {
+        position: absolute; right: 4px; font-size: 9px; color: rgba(255,255,255,0.55);
+        writing-mode: vertical-rl; letter-spacing: 1px; z-index: 8; pointer-events: none;
+    }
+
+    /* 树木与工厂：站在土层之上（堆叠成一行，不换行） */
+    .anim-trees { position: absolute; bottom: 79px; left: 16%; width: 68%; display: flex; flex-wrap: nowrap; align-items: flex-end; gap: 0; z-index: 10; white-space: nowrap;}
+    .anim-tree { font-size: 1.6em; transform-origin: bottom center; animation: sway 1.5s infinite ease-in-out alternate; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.6)); margin-left: -10px; flex: 0 0 auto;}
+    .anim-tree:first-child { margin-left: 0; }
+    .anim-tree.new-tree { animation: popIn 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+    
+    .anim-factory { position: absolute; bottom: 79px; right: 10%; font-size: 1.8em; z-index: 10; filter: drop-shadow(0 0 10px rgba(168, 85, 247, 0.5));}
+    /* 溶洞（藏于地下水层顶部）与井（立于土层之上） */
+    .anim-cave { position: absolute; bottom: 26px; font-size: 1.5em; z-index: 8; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.7)); }
+    .anim-well-row { position: absolute; bottom: 79px; left: 8%; display: flex; gap: 10px; z-index: 10; }
+    .anim-well { font-size: 1.5em; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.6)); }
+    .anim-well.off { opacity: 0.55; filter: grayscale(0.4) drop-shadow(0 3px 4px rgba(0,0,0,0.6)); }
+    .cave-tag { display: block; font-size: 9px; color: #e2e8f0; text-align: center; background: rgba(0,0,0,0.55); border-radius: 4px; padding: 0 4px; margin-top: -2px; }
+    .smoke-container { position: absolute; top: -20px; right: 5px; width: 30px; height: 50px; overflow: visible;}
+    .smoke { position: absolute; bottom: 0; right: 0; width: 12px; height: 12px; background: #64748b; border-radius: 50%; opacity: 0; pointer-events: none;}
+    .smoke.active { animation: riseSmoke var(--smoke-speed, 1.2s) linear infinite; }
+
+    /* 动感波浪水体：地表水在土层之上，地下水在土层之下 */
+    .anim-groundwater { position: absolute; bottom: 0; left: 0; width: 100%; background: linear-gradient(180deg, #1d4ed8, #172554); transition: height 1.5s ease; z-index: 3; border-top: 2px solid rgba(147,197,253,0.6);}
+    .anim-groundwater::before {
+        content: ''; position: absolute; top: -10px; left: 0; width: 200%; height: 20px;
+        background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 20"><path d="M0 10 Q 25 20 50 10 T 100 10 V 20 H 0 Z" fill="%233b82f6"/></svg>') repeat-x;
+        background-size: 50px 20px; animation: waveGround 3s linear infinite; opacity: 0.8;
+    }
+    .anim-surfacewater { position: absolute; bottom: 82px; left: 0; width: 100%; background: rgba(56, 189, 248, 0.55); backdrop-filter: blur(2px); transition: height 1.5s ease; z-index: 6; border-top: 2px solid rgba(255,255,255,0.35);}
+    .anim-surfacewater::before {
+        content: ''; position: absolute; top: -10px; left: 0; width: 200%; height: 20px;
+        background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 20"><path d="M0 10 Q 25 0 50 10 T 100 10 V 20 H 0 Z" fill="%2338bdf8"/></svg>') repeat-x;
+        background-size: 60px 20px; animation: waveSurface 2s linear infinite;
+    }
+
+    /* 动作飘字特效 */
+    .gold-banner { position:fixed; top:14%; left:50%; transform:translate(-50%,-20px) scale(0.9); z-index:9999;
+        padding:14px 30px; border-radius:14px; font-size:1.15em; font-weight:bold; color:#422006;
+        background:linear-gradient(135deg,#fde047,#f59e0b); border:2px solid #fef08a;
+        box-shadow:0 0 30px rgba(253,224,71,0.85), 0 8px 30px rgba(0,0,0,0.5);
+        opacity:0; transition:all 0.5s cubic-bezier(.2,1.4,.4,1); pointer-events:none;
+        text-shadow:0 1px 0 rgba(255,255,255,0.4); }
+    .gold-banner.show { opacity:1; transform:translate(-50%,0) scale(1); }
+    .float-text { position: absolute; font-weight: bold; font-size: 1.2em; text-shadow: 0 2px 4px #000; z-index: 999; pointer-events: none; animation: floatUpText 1.2s ease-out forwards; }
+    @keyframes floatUpText { 0% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-50px) scale(1.5); } }
+
+    /* 按钮区 (8个动作) */
+    .action-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: auto; }
+    .btn {
+        padding: 6px 2px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer;
+        font-size: 0.75em; color: #fff; transition: 0.2s; text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    }
+    .btn:hover:not(:disabled) { transform: scale(1.05); filter: brightness(1.2); }
+    .btn:disabled { background: #475569 !important; color: #94a3b8; cursor: not-allowed; transform: none; }
+    
+    .btn-wood { background: #854d0e; }
+    .btn-factory { background: #b91c1c; }
+    .btn-tree { background: #15803d; }
+    .btn-water { background: #0369a1; }
+    .btn-tourism { background: #0d9488; }
+    .btn-reservoir { background: #2563eb; }
+    .btn-rain { background: #0284c7; }
+    .btn-reforest { background: #166534; }
+    .btn-drill { background: #78716c; }
+
+    .footer-ctrl { width: 100%; max-width: 1400px; display: flex; justify-content: center; margin-top: 10px; z-index: 100;}
+    .btn-next {
+        padding: 15px 50px; font-size: 1.3em; font-weight: bold; letter-spacing: 2px;
+        background: linear-gradient(135deg, #f59e0b, #ef4444); color: #fff;
+        border: none; border-radius: 30px; cursor: pointer; box-shadow: 0 0 25px rgba(239, 68, 68, 0.5);
+        transition: 0.3s;
+    }
+    .btn-next:hover:not(:disabled) { transform: translateY(-3px) scale(1.02); box-shadow: 0 0 35px rgba(239, 68, 68, 0.8); }
+    .btn-next:disabled { background: #475569; box-shadow: none; cursor: not-allowed; transform: none; }
+
+    /* 结算弹窗 */
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: flex; justify-content: center; align-items: center; opacity: 0; pointer-events: none; transition: 0.5s; z-index: 999; backdrop-filter: blur(6px); }
+    .modal.active { opacity: 1; pointer-events: auto; }
+    .modal-box { background: rgba(30, 41, 59, 0.95); border: 2px solid #334155; padding: 25px; border-radius: 16px; width: 700px; max-width: 95%; max-height: 85vh; overflow-y: auto; box-shadow: 0 0 50px rgba(0,0,0,0.8); transform: translateY(20px); transition: 0.5s; }
+    .modal.active .modal-box { transform: translateY(0); }
+    .log-title { font-size: 1.6em; color: var(--water-surface); text-align: center; margin-top: 0; text-shadow: 0 0 10px var(--water-surface);}
+    .log-item { border-bottom: 1px dashed #334155; padding: 12px 0; font-size: 0.95em; line-height: 1.6; }
+    .log-item .highlight { color: var(--gold); font-weight: bold; }
+    .log-item .danger { color: var(--danger); font-weight: bold; }
+    .log-item .success { color: var(--forest); font-weight: bold; }
+    .log-item .meme { color: #cbd5e1; font-style: italic; font-size: 0.9em; display: block; margin-top: 6px; background: rgba(0,0,0,0.2); padding: 6px; border-radius: 4px;}
+
+    /* === 终局全屏审判画面 === */
+    #judgement-screen {
+        position: fixed; inset: 0; background: #000; z-index: 9999;
+        display: flex; flex-direction: column; justify-content: center; align-items: center;
+        opacity: 0; pointer-events: none; transition: opacity 0.5s ease;
+        background: radial-gradient(circle at center, #0f172a 0%, #000000 100%);
+        overflow-y: auto; padding: 30px;
+    }
+    #judgement-screen.active { opacity: 1; pointer-events: auto; }
+    .judge-title { font-size: 2.5em; color: var(--gold); text-shadow: 0 0 30px var(--gold); margin-bottom: 30px; letter-spacing: 5px; text-align: center;}
+    
+    .final-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; width: 100%; max-width: 1000px; margin-bottom: 30px;}
+    
+    .final-card { 
+        background: rgba(30, 41, 59, 0.8); border: 2px solid #334155; border-radius: 12px; padding: 20px;
+        display: flex; flex-direction: column; gap: 10px; position: relative; overflow: hidden;
+    }
+    .final-card.dead { border-color: var(--danger); }
+    
+    .final-rank { position: absolute; top: -10px; right: -10px; font-size: 4em; font-weight: bold; opacity: 0.1; font-style: italic;}
+    .final-name { font-size: 1.4em; font-weight: bold; color: var(--water-surface); border-bottom: 1px solid #334155; padding-bottom: 8px; display: flex; justify-content: space-between;}
+    .final-title { font-size: 0.85em; color: var(--gold); font-weight: bold; background: rgba(251, 191, 36, 0.15); padding: 4px 10px; border-radius: 20px; display: inline-block; border: 1px solid var(--gold); margin: 5px 0;}
+    .final-data { display: flex; flex-direction: column; gap: 6px; font-size: 0.9em; margin-top: 5px;}
+    .final-data-row { display: flex; justify-content: space-between;}
+    .final-death { color: #fca5a5; font-size: 0.85em; line-height: 1.5; background: rgba(239, 68, 68, 0.1); padding: 8px; border-radius: 6px; border-left: 3px solid var(--danger); margin-top: 5px;}
+    
+    .btn-restart { padding: 15px 50px; font-size: 1.3em; font-weight: bold; background: var(--water-surface); color: #000; border: none; border-radius: 30px; cursor: pointer; transition: 0.3s; box-shadow: 0 0 20px var(--water-surface); }
+    .btn-restart:hover { transform: scale(1.1); background: #fff; box-shadow: 0 0 30px #fff; }
+
+    /* 动画 */
+    @keyframes fall { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(100px); opacity: 0; } }
+    @keyframes sunPulse { from { box-shadow: 0 0 10px #fbbf24; } to { box-shadow: 0 0 30px #fbbf24; } }
+    @keyframes floatCloud { 0% { left: -60px; } 100% { left: 110%; } }
+    @keyframes sway { 0% { transform: rotate(-4deg); } 100% { transform: rotate(4deg); } }
+    @keyframes popIn { 0% { transform: scale(0) translateY(20px); opacity: 0; } 100% { transform: scale(1) translateY(0); opacity: 1; } }
+    @keyframes riseSmoke { 
+        0% { transform: translateY(0) scale(1); opacity: 0.9; background: #64748b; } 
+        50% { background: #334155; }
+        100% { transform: translateY(-50px) scale(2.5); opacity: 0; background: #0f172a; } 
+    }
+    @keyframes waveSurface { 0% { transform: translateX(0); } 100% { transform: translateX(-60px); } }
+    @keyframes waveGround { 0% { transform: translateX(0); } 100% { transform: translateX(-50px); } }
+
+    /* === 增强 1：全屏天象横幅 === */
+    #event-banner { position: fixed; inset: 0; z-index: 9000; pointer-events: none; display: flex; justify-content: center; align-items: center; opacity: 0; transition: opacity 0.25s; }
+    #event-banner.active { opacity: 1; }
+    .banner-bg { position: absolute; inset: 0; background: radial-gradient(circle at center, rgba(15,23,42,0.15) 0%, rgba(0,0,0,0.88) 100%); }
+    .banner-core {
+        position: relative; text-align: center; padding: 18px 64px; max-width: 90%;
+        border-top: 2px solid var(--gold); border-bottom: 2px solid var(--gold);
+        background: rgba(0,0,0,0.6); backdrop-filter: blur(5px);
+        transform: scale(1.7); opacity: 0; transition: transform 0.45s cubic-bezier(.16,1,.3,1), opacity 0.3s;
+    }
+    #event-banner.active .banner-core { transform: scale(1); opacity: 1; }
+    .banner-icon { font-size: 3.4em; line-height: 1; filter: drop-shadow(0 0 18px currentColor); animation: bannerPulse 0.7s infinite alternate; }
+    .banner-name { font-size: 2em; font-weight: bold; color: #fff; letter-spacing: 5px; margin: 6px 0; text-shadow: 0 0 18px var(--gold), 0 0 40px var(--gold); }
+    .banner-desc { font-size: 0.95em; color: #cbd5e1; }
+    @keyframes bannerPulse { from { transform: scale(1); } to { transform: scale(1.14); } }
+    .banner-glitch { animation: glitch 0.12s steps(2) 6; }
+    @keyframes glitch { 0% { transform: translateX(-5px); filter: hue-rotate(90deg); } 100% { transform: translateX(5px); filter: hue-rotate(-90deg); } }
+    .banner-core::before {
+        content: ''; position: absolute; inset: 0; pointer-events: none;
+        background: linear-gradient(105deg, transparent 40%, rgba(251,191,36,0.35) 50%, transparent 60%);
+        background-size: 250% 100%; animation: bannerSweep 1.4s linear infinite;
+    }
+    @keyframes bannerSweep { 0% { background-position: 160% 0; } 100% { background-position: -110% 0; } }
+
+    /* === 增强 2：暴烈闪电 === */
+    #lightning-flash { background: #dbeafe; }
+    .lightning-strike { animation: lightning 0.75s ease-out; }
+    @keyframes lightning { 0%{opacity:0} 5%{opacity:.95} 12%{opacity:0} 18%{opacity:1} 26%{opacity:.12} 34%{opacity:.9} 100%{opacity:0} }
+    .lightning-bolt {
+        position: fixed; top: 0; width: 72px; height: 58vh; z-index: 60; pointer-events: none;
+        filter: drop-shadow(0 0 10px #fff) drop-shadow(0 0 28px #60a5fa);
+        animation: boltFade 0.55s ease-out forwards;
+    }
+    .lightning-bolt svg { width: 100%; height: 100%; }
+    @keyframes boltFade { 0% { opacity: 1; } 100% { opacity: 0; } }
+
+    /* === 增强 3：斜雨与落地涟漪 === */
+    .rain-drop {
+        background: linear-gradient(to bottom, transparent, #7dd3fc 25%, #38bdf8);
+        box-shadow: 0 0 6px #38bdf8; border-radius: 2px;
+        animation: fallFast 0.32s linear infinite !important;
+    }
+    @keyframes fallFast { 0% { transform: translate(0,-25px) rotate(13deg); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(-32px,135px) rotate(13deg); opacity: 0; } }
+    .rain-ripple { position: absolute; bottom: 16px; width: 22px; height: 7px; border: 1px solid rgba(125,211,252,0.85); border-radius: 50%; pointer-events: none; animation: rippleOut 0.8s ease-out forwards; }
+    @keyframes rippleOut { 0% { transform: scale(0.25); opacity: 1; } 100% { transform: scale(2.4); opacity: 0; } }
+
+    /* === 增强 4：水面流光与龟裂 === */
+    .water-shine { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 32%, rgba(255,255,255,0.42) 48%, transparent 64%); background-size: 250% 100%; animation: shineSweep 2.4s linear infinite; }
+    @keyframes shineSweep { 0% { background-position: 160% 0; } 100% { background-position: -110% 0; } }
+    .crack-overlay {
+        position: absolute; left: 0; right: 0; bottom: 82px; height: 46px; pointer-events: none; opacity: 0; transition: opacity 0.6s; z-index: 8;
+        background: repeating-linear-gradient(62deg, transparent 0 17px, rgba(120,53,15,0.5) 17px 18px, transparent 18px 34px),
+                    repeating-linear-gradient(-58deg, transparent 0 21px, rgba(120,53,15,0.4) 21px 22px, transparent 22px 42px);
+    }
+    .cycle-area.area-drought .crack-overlay { opacity: 1; }
+    .cycle-area.area-storm { animation: stormJolt 0.5s infinite alternate; }
+    @keyframes stormJolt { from { box-shadow: inset 0 0 30px rgba(0,0,0,0.8); } to { box-shadow: inset 0 0 45px rgba(56,189,248,0.5); } }
+
+    /* === 增强 5：粒子体系（原缺失的关键帧补齐） === */
+    .fx-particle, .fx-steam, .fx-runoff, .fx-dust, .fx-spark {
+        position: absolute; font-size: 1.2em; text-align: center; pointer-events: none; z-index: 30;
+        text-shadow: 0 0 10px currentColor, 0 2px 3px #000; filter: drop-shadow(0 0 6px currentColor);
+    }
+    .fx-particle { animation: floatUp 1.5s ease-out forwards; }
+    .fx-steam { animation: steamUp 1.6s ease-out forwards; }
+    .fx-runoff { animation: flowRight 1.5s ease-in forwards; }
+    .fx-dust { animation: flyAway 1.4s ease-out forwards; }
+    .fx-spark { animation: sparkBurst 1.2s ease-out forwards; }
+    @keyframes floatUp { 0% { transform: translateY(0) scale(0.5); opacity: 0; } 20% { opacity: 1; transform: translateY(-8px) scale(1.15); } 100% { transform: translateY(-58px) scale(1.35); opacity: 0; } }
+    @keyframes steamUp { 0% { transform: translateY(0) scale(0.6); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(-82px) scale(2.1); opacity: 0; } }
+    @keyframes flowRight { 0% { transform: translateX(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateX(95px) translateY(16px); opacity: 0; } }
+    @keyframes flyAway { 0% { transform: translate(0,0) scale(1); opacity: 1; } 100% { transform: translate(65px,-45px) scale(2.2); opacity: 0; } }
+    @keyframes sparkBurst { 0% { transform: scale(0.2) rotate(0deg); opacity: 1; } 100% { transform: scale(2.4) rotate(90deg); opacity: 0; } }
+
+    /* === 增强 6：数值脉冲、卡片悬停、日志逐条入场 === */
+    .num-pulse { animation: numPulse 0.6s ease-out; display: inline-block; }
+    @keyframes numPulse { 0% { transform: scale(1); filter: brightness(1); } 40% { transform: scale(1.5); filter: brightness(2.2); } 100% { transform: scale(1); filter: brightness(1); } }
+    .player-panel:hover { transform: translateY(-3px); box-shadow: 0 14px 34px rgba(0,0,0,0.65), 0 0 22px rgba(56,189,248,0.22); }
+    .log-item { animation: logIn 0.4s ease-out both; }
+    @keyframes logIn { from { opacity: 0; transform: translateX(-22px); } to { opacity: 1; transform: translateX(0); } }
+
+    /* === 增强 7：科学解码卡与学习单 === */
+    .science-card {
+        background: linear-gradient(135deg, rgba(56,189,248,0.14), rgba(74,222,128,0.08));
+        border: 1px solid rgba(56,189,248,0.45); border-left: 4px solid var(--water-surface);
+        border-radius: 8px; padding: 10px 14px; margin: 10px 0; font-size: 0.9em; line-height: 1.65; color: #e0f2fe;
+    }
+    .science-card b { color: var(--water-surface); }
+    .worksheet-panel { background: rgba(0,0,0,0.3); border: 1px dashed var(--gold); border-radius: 8px; padding: 10px 12px; margin-top: 12px; }
+    .worksheet-panel textarea {
+        width: 100%; box-sizing: border-box; background: #0f172a; color: #e2e8f0;
+        border: 1px solid #334155; border-radius: 6px; padding: 8px; resize: vertical;
+        font-family: inherit; font-size: 0.9em; user-select: text;
+    }
+    .worksheet-panel textarea:focus { outline: none; border-color: var(--water-surface); box-shadow: 0 0 10px rgba(56,189,248,0.4); }
+    .final-worksheet { width: 100%; max-width: 1000px; background: rgba(30,41,59,0.85); border: 1px solid #334155; border-radius: 12px; padding: 16px 22px; margin-bottom: 22px; text-align: left; }
+    .fw-title { color: var(--gold); font-size: 1.1em; font-weight: bold; margin-bottom: 10px; text-align: center; letter-spacing: 1px; }
+    .fw-q { line-height: 1.7; margin: 5px 0; font-size: 0.92em; color: #e2e8f0; }
+    .fw-sub { color: var(--water-surface); font-weight: bold; margin: 12px 0 6px; font-size: 0.9em; }
+    .fw-note { background: rgba(56,189,248,0.08); border-left: 3px solid var(--water-surface); padding: 6px 10px; margin: 4px 0; font-size: 0.88em; line-height: 1.5; }
+    .fw-copy { margin-top: 12px; padding: 8px 18px; background: var(--water-surface); color: #000; border: none; border-radius: 20px; font-weight: bold; cursor: pointer; }
+    /* === 进一步加强：云闪光、土壤呼吸、雨滴溅射、卡牌入场 === */
+    .anim-cloud::after {
+        content: ''; position: absolute; inset: 0; border-radius: 50%;
+        background: radial-gradient(circle, rgba(255,255,255,0.9), transparent 70%);
+        opacity: 0; pointer-events: none;
+    }
+    .cycle-area.area-storm .anim-cloud::after { animation: cloudFlash 1.1s infinite; }
+    @keyframes cloudFlash { 0%,72%,100% { opacity: 0; } 78% { opacity: 0.85; } 84% { opacity: 0.1; } 90% { opacity: 0.7; } }
+    .anim-soil { animation: soilBreathe 5s ease-in-out infinite; }
+    @keyframes soilBreathe { 0%,100% { filter: brightness(1); } 50% { filter: brightness(1.12); } }
+    .splash {
+        position: absolute; width: 8px; height: 8px; border: 2px solid #7dd3fc; border-radius: 50%;
+        pointer-events: none; z-index: 9; animation: splashOut 0.6s ease-out forwards;
+    }
+    @keyframes splashOut { 0% { transform: scale(0.2); opacity: 1; } 100% { transform: scale(2.6); opacity: 0; } }
+    .final-card { animation: cardDeal 0.6s cubic-bezier(0.16,1,0.3,1) both; }
+    @keyframes cardDeal { from { opacity: 0; transform: translateY(30px) scale(0.92) rotateX(-12deg); } to { opacity: 1; transform: none; } }
+    .fx-particle, .fx-steam, .fx-runoff, .fx-dust, .fx-spark { will-change: transform, opacity; }
+    .rain-drop::after {
+        content: ''; position: absolute; inset: 0;
+        background: linear-gradient(to bottom, transparent, rgba(255,255,255,0.7));
+    }
+
+    /* === 皇冠：胜利者专属 === */
+    .winner-crown { width: 84px; height: 68px; margin: 0 auto 6px; display: block; filter: drop-shadow(0 0 14px rgba(251,191,36,0.9)); animation: crownFloat 2.4s ease-in-out infinite; }
+    @keyframes crownFloat { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-7px) rotate(2deg); } }
+    .final-card.winner { border: 2px solid var(--gold); box-shadow: 0 0 40px rgba(251,191,36,0.55), inset 0 0 30px rgba(251,191,36,0.12); animation: winnerGlow 2s ease-in-out infinite alternate; }
+    @keyframes winnerGlow { from { box-shadow: 0 0 26px rgba(251,191,36,0.4), inset 0 0 20px rgba(251,191,36,0.1); } to { box-shadow: 0 0 52px rgba(251,191,36,0.75), inset 0 0 40px rgba(251,191,36,0.2); } }
+    .winner-badge { text-align: center; color: var(--gold); font-weight: bold; letter-spacing: 3px; font-size: 0.85em; margin-bottom: 4px; text-shadow: 0 0 10px var(--gold); }
+
+    /* === V3 新增：音效开关 === */
+    .sound-toggle {
+        background:#1e293b; color:var(--water-surface); border:1px solid #334155;
+        border-radius:6px; padding:6px 12px; cursor:pointer; font-weight:bold; font-size:0.95em;
+        transition:0.2s;
+    }
+    .sound-toggle:hover { border-color:var(--water-surface); box-shadow:0 0 10px rgba(56,189,248,0.4); }
+    .sound-toggle.muted { color:#94a3b8; }
+
+    /* === V4 修改：横向排布，按游戏顺序，底部齐平，顶部按排名错落 === */
+    .final-grid { display: flex; flex-direction: row; align-items: flex-end; justify-content: center; gap: 14px; width: 100%; max-width: 1200px; margin-bottom: 24px; }
+    .final-card { padding: 16px; flex: 1 1 0; min-width: 0; justify-content: flex-start; }
+
+    /* === V3 新增：精简结算弹窗（一页、字体放大） === */
+    .modal-box { width: 760px; padding: 20px 24px; }
+    .log-title { font-size: 1.5em; margin: 0 0 10px 0; }
+    #logContent { font-size: 1.08em; }
+    .log-item { padding: 8px 0; font-size: 1.08em; line-height: 1.45; }
+    .log-item .meme { font-size: 0.98em; margin-top: 4px; padding: 5px 8px; }
+    .science-card { font-size: 0.98em; padding: 8px 12px; margin: 8px 0; line-height: 1.5; }
+    .worksheet-panel { margin-top: 10px; padding: 8px 10px; }
+    .num1 { font-variant-numeric: tabular-nums; }
+
+    /* === V3 新增：规则介绍首页 === */
+    #rules-screen {
+        position: fixed; inset: 0; z-index: 2000; display: flex; flex-direction: column;
+        justify-content: center; align-items: center; padding: 30px; text-align: center;
+        background: radial-gradient(circle at 50% 30%, #1e1b4b 0%, #0f172a 55%, #000 100%);
+        transition: opacity 0.6s ease; overflow-y: auto;
+    }
+    #rules-screen.hidden { opacity: 0; pointer-events: none; }
+    .rules-card {
+        background: rgba(30,41,59,0.92); border: 2px solid var(--water-surface); border-radius: 18px;
+        padding: 34px 44px; max-width: 760px; width: 100%;
+        box-shadow: 0 0 60px rgba(56,189,248,0.35), inset 0 0 40px rgba(56,189,248,0.06);
+    }
+    .rules-title { font-size: 2.2em; color: var(--water-surface); font-weight: bold; letter-spacing: 3px; text-shadow: 0 0 20px var(--water-surface); margin-bottom: 8px; }
+    .rules-sub { font-size: 1.1em; color: var(--gold); margin-bottom: 22px; letter-spacing: 1px; }
+    .rules-list { text-align: left; display: flex; flex-direction: column; gap: 14px; margin-bottom: 26px; }
+    .rules-item { font-size: 1.2em; line-height: 1.5; color: #e2e8f0; display: flex; gap: 12px; align-items: flex-start; }
+    .rules-item .ricon { font-size: 1.3em; flex: 0 0 auto; }
+    .rules-item b { color: var(--water-surface); }
+    .rules-go {
+        font-size: 1.5em; font-weight: bold; padding: 14px 54px; border-radius: 40px; border: none; cursor: pointer;
+        background: linear-gradient(90deg, #38bdf8, #4ade80); color: #06121f;
+        box-shadow: 0 0 30px rgba(56,189,248,0.6); transition: 0.25s;
+    }
+    .rules-go:hover { transform: scale(1.06); box-shadow: 0 0 45px rgba(74,222,128,0.8); }
+
+    /* 权重调节面板 */
+    .weight-panel {
+        margin: 0 0 16px; padding: 12px 16px; border-radius: 12px;
+        background: rgba(56,189,248,0.08); border: 1px solid rgba(56,189,248,0.35);
+    }
+    .wp-title { font-size: 0.95em; color: var(--water-surface); font-weight: bold; margin-bottom: 8px; }
+    .wp-row { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+    .wp-row label { display: flex; align-items: center; gap: 6px; font-size: 0.9em; color: #e2e8f0; }
+    .wp-row input {
+        width: 56px; background: #0f172a; color: var(--water-surface);
+        border: 1px solid #334155; border-radius: 6px; padding: 4px 6px; text-align: center; font-weight: bold;
+    }
+
+    /* === V7 新增：最高分纪录系统 === */
+    .record-strip {
+        margin-top: 4px; margin-bottom: 18px; padding: 10px 18px; border-radius: 12px;
+        background: rgba(251,191,36,0.08); border: 1px solid rgba(251,191,36,0.35);
+        font-size: 1.05em; color: #fde68a; text-align: center; line-height: 1.6;
+    }
+    .record-strip b { color: var(--gold); }
+    .record-strip .record-link {
+        background: none; border: 1px solid var(--gold); color: var(--gold);
+        border-radius: 16px; padding: 3px 12px; font-size: 0.92em; cursor: pointer; margin-left: 8px;
+    }
+    .record-strip .record-link:hover { background: rgba(251,191,36,0.2); }
+
+    .record-panel {
+        width: 100%; max-width: 680px; margin-bottom: 18px; border-radius: 14px; padding: 16px 22px;
+        text-align: center; background: linear-gradient(135deg, rgba(251,191,36,0.16), rgba(30,41,59,0.95));
+        border: 2px solid var(--gold); box-shadow: 0 0 34px rgba(251,191,36,0.3);
+        animation: recordGlow 2s ease-in-out infinite alternate;
+    }
+    @keyframes recordGlow { from { box-shadow: 0 0 18px rgba(251,191,36,0.22); } to { box-shadow: 0 0 42px rgba(251,191,36,0.55); } }
+    .record-panel.normal { border-color: #475569; background: rgba(30,41,59,0.8); box-shadow: none; animation: none; }
+    .record-panel .rp-title { font-size: 1.45em; font-weight: bold; color: var(--gold); margin-bottom: 6px; }
+    .record-panel.normal .rp-title { font-size: 1.15em; color: #cbd5e1; }
+    .record-panel .rp-score { font-size: 1.05em; color: #fde68a; margin-bottom: 10px; }
+    .record-fields { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 10px; }
+    .record-fields label { color: #e2e8f0; font-size: 0.95em; display: flex; align-items: center; gap: 6px; }
+    .record-fields input {
+        background: #0f172a; border: 1px solid var(--gold); border-radius: 6px; color: #fff;
+        padding: 7px 10px; font-size: 1em; width: 148px; outline: none;
+    }
+    .record-fields input:focus { box-shadow: 0 0 12px var(--gold); }
+    .record-submit {
+        background: linear-gradient(90deg, #fbbf24, #f59e0b); color: #1c1917; border: none; border-radius: 20px;
+        padding: 9px 26px; font-size: 1.05em; font-weight: bold; cursor: pointer;
+    }
+    .record-submit:hover { transform: scale(1.05); box-shadow: 0 0 20px var(--gold); }
+
+    #honor-screen {
+        position: fixed; inset: 0; z-index: 10000; background: rgba(0,0,0,0.88);
+        display: none; justify-content: center; align-items: center; padding: 24px;
+    }
+    #honor-screen.active { display: flex; }
+    .honor-box {
+        background: linear-gradient(160deg, #1e293b, #0f172a); border: 2px solid var(--gold);
+        border-radius: 18px; padding: 26px 32px; max-width: 660px; width: 100%;
+        box-shadow: 0 0 60px rgba(251,191,36,0.35); max-height: 86vh; overflow-y: auto;
+    }
+    .honor-title { font-size: 1.8em; color: var(--gold); text-align: center; margin-bottom: 18px; text-shadow: 0 0 16px var(--gold); }
+    .honor-item {
+        display: flex; align-items: center; gap: 12px; padding: 10px 14px; margin-bottom: 8px;
+        background: rgba(251,191,36,0.06); border: 1px solid rgba(251,191,36,0.25); border-radius: 10px;
+    }
+    .honor-item:first-child { border-color: var(--gold); background: rgba(251,191,36,0.14); }
+    .honor-rank { font-size: 1.3em; width: 36px; text-align: center; flex: 0 0 auto; }
+    .honor-info { flex: 1; min-width: 0; }
+    .honor-who { color: #fff; font-weight: bold; font-size: 1.05em; }
+    .honor-meta { color: #94a3b8; font-size: 0.84em; margin-top: 2px; }
+    .honor-score { color: var(--gold); font-size: 1.2em; font-weight: bold; white-space: nowrap; }
+    .honor-empty { text-align: center; color: #94a3b8; padding: 26px; }
+    .honor-actions { display: flex; gap: 12px; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
+    .honor-btn {
+        padding: 8px 20px; border-radius: 18px; cursor: pointer; font-weight: bold;
+        border: 1px solid var(--gold); background: transparent; color: var(--gold);
+    }
+    .honor-btn:hover { background: rgba(251,191,36,0.2); }
+    .honor-btn.danger { border-color: var(--danger); color: var(--danger); }
+    .honor-btn.danger:hover { background: rgba(239,68,68,0.16); }
+</style>
+</head>
+<body>
+
+    <!-- 规则介绍首页 -->
+    <div id="rules-screen">
+        <div class="rules-card">
+            <div class="rules-title">🌌 天启：水脉纪元</div>
+            <div class="rules-sub">一场关于植物与水循环的城邦推演</div>
+            <div class="rules-list">
+                <div class="rules-item"><span class="ricon">🎯</span><span><b>目标：</b>在有限的 <span id="rules-turn">8</span> 个纪元里经营城邦、按<b>综合分</b>（金钱/地下水/洁净度加权）排名，成为纪元霸主。</span></div>
+                <div class="rules-item"><span class="ricon">🌲</span><span><b>护林：</b>树木能涵养水源、促下渗、固土遮荫——树多则暴雨成地下水、干旱有庇护。</span></div>
+                <div class="rules-item"><span class="ricon">⚡</span><span><b>操作：</b>每回合每邦有 3 点行动力，点击按钮进行伐木、建厂、造林、治水等决策。</span></div>
+                <div class="rules-item"><span class="ricon">🌍</span><span><b>天象：</b>酸雨随污染升高，干旱随植被减少；降雨不因树多而变频繁。</span></div>
+                <div class="rules-item"><span class="ricon">🏕️</span><span><b>旅游警示：</b>旅游收入<b>封顶 180</b>（再多树木也不再增收），收入 150 以上仍会带来严重污染；伐木有 <b>2%</b> 概率挖出价值 <b>5000 元</b>的金种子。</span></div>
+                <div class="rules-item"><span class="ricon">⛏️</span><span><b>钻井与溶洞：</b>最多可钻 <b>5 口井</b>，每口钻 5 次打通地下水层；钻进中可能掘出无水/半水/富水溶洞，溶洞可增大地下水储水容积。柳州、三亚喀斯特地貌，遇洞概率更高。</span></div>
+                <div class="rules-item"><span class="ricon">🕳️</span><span><b>岩溶侵蚀：</b>溶洞会被地下水溶蚀扩大，过大则崩塌——地表水顺井洞灌入地下，地下水沿通道溢出；井与溶洞也是地下水蒸发的通道。</span></div>
+                <div class="rules-item"><span class="ricon">📜</span><span><b>复盘：</b>每回合结算后写下你的判断，终局生成课堂任务单。</span></div>
+            </div>
+            <div class="weight-panel">
+                <div class="wp-title">⚖️ 综合分权重（可调，自动按比例归一化）</div>
+                <div class="wp-row">
+                    <label>💰 金钱 <input id="w-money" type="number" min="0" max="1" step="0.1" value="0.4" onchange="updateWeights()"></label>
+                    <label>🟤 地下水 <input id="w-ground" type="number" min="0" max="1" step="0.1" value="0.4" onchange="updateWeights()"></label>
+                    <label>🧼 洁净度 <input id="w-clean" type="number" min="0" max="1" step="0.1" value="0.2" onchange="updateWeights()"></label>
+                </div>
+            </div>
+            <div class="record-strip" id="rules-record"></div>
+            <button class="rules-go" onclick="startGame()">⚡ 进入纪元</button>
+        </div>
+    </div>
+
+    <div id="lightning-flash"></div>
+    <div class="heatwave-overlay"></div>
+
+    <div id="event-banner">
+        <div class="banner-bg"></div>
+        <div class="banner-core" id="banner-core">
+            <div class="banner-icon" id="banner-icon">⚡</div>
+            <div class="banner-name" id="banner-name"></div>
+            <div class="banner-desc" id="banner-desc"></div>
+        </div>
+    </div>
+
+    <!-- 终局全屏审判画面 -->
+    <div id="judgement-screen">
+        <div class="judge-title">🏆 纪元终局 · 荣誉榜 🏆</div>
+        <div class="final-grid" id="final-grid">
+            <!-- JS 动态生成 4 张卡片 -->
+        </div>
+        <div id="record-panel"></div>
+        <div class="final-worksheet" id="finalWorksheet"></div>
+        <button class="btn-restart" onclick="location.reload()">重启随机纪元</button>
+    </div>
+
+    <!-- 最高分荣誉榜 -->
+    <div id="honor-screen">
+        <div class="honor-box">
+            <div class="honor-title">🏆 纪元最高分荣誉榜 🏆</div>
+            <div id="honor-list"></div>
+            <div class="honor-actions">
+                <button class="honor-btn" onclick="closeHonorBoard()">返回</button>
+                <button class="honor-btn danger" onclick="clearRecords()">清空纪录</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="header">
+        <h1>🌌 天启：水脉纪元</h1>
+        <div class="header-stats">
+            <div class="global-bar-box">
+                <div style="display:flex; justify-content:space-between;">
+                    <span>🌍 全球生态指数 (影响降水)</span>
+                    <span><span id="eco-delta" style="font-size:0.82em;"></span> <b id="ui-global-rain" style="color:var(--water-surface); font-size:1.05em;">100.0%</b></span>
+                </div>
+                <div class="global-bar-bg"><div class="global-bar-mid"></div><div class="global-bar-fill" id="global-bar-fill"></div></div>
+                <div id="eco-trend" style="font-size:0.8em; color:#94a3b8; text-align:right; min-height:14px;">→ 🌤️ 天象平稳</div>
+            </div>
+            <div>🌀 纪元: <span id="ui-turn" style="color:var(--water-surface)">1</span> / <span id="ui-max-turn">8</span></div>
+            <div style="display:flex; align-items:center; gap:6px; font-size:0.85em;">
+                <label for="turn-select">⚙️ 回合数</label>
+                <select id="turn-select" onchange="changeTurns()" style="background:#0f172a; color:var(--water-surface); border:1px solid #334155; border-radius:6px; padding:4px 8px; font-weight:bold; cursor:pointer;">
+                    <option value="4">4</option>
+                    <option value="5">5</option>
+                    <option value="6">6</option>
+                    <option value="7">7</option>
+                    <option value="8" selected>8</option>
+                    <option value="9">9</option>
+                    <option value="10">10</option>
+                    <option value="12">12</option>
+                    <option value="15">15</option>
+                    <option value="20">20</option>
+                    <option value="25">25</option>
+                    <option value="30">30</option>
+                </select>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px; font-size:0.85em;">
+                <label for="player-select">👥 城邦数</label>
+                <select id="player-select" onchange="changePlayers()" style="background:#0f172a; color:var(--water-surface); border:1px solid #334155; border-radius:6px; padding:4px 8px; font-weight:bold; cursor:pointer;">
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                    <option value="4" selected>4</option>
+                    <option value="5">5</option>
+                    <option value="6">6</option>
+                </select>
+            </div>
+            <div>💀 存活: <span id="ui-alive" style="color:var(--danger)">--</span></div>
+            <button class="sound-toggle" id="soundToggle" onclick="toggleSound()">🔊 音效开</button>
+            <button onclick="location.reload()" style="background:#ef4444; color:#fff; border:none; border-radius:6px; padding:6px 15px; cursor:pointer; font-weight:bold;">🔄 重启</button>
+        </div>
+    </div>
+
+    <!-- 跑马灯播报 -->
+    <div class="broadcast-bar">
+        <div class="broadcast-text" id="broadcast-text">📡 欢迎来到天启纪元，各城邦领主已就位，水脉争夺战一触即发！</div>
+    </div>
+
+    <div class="game-board" id="gameBoard"></div>
+
+    <div class="footer-ctrl">
+        <button class="btn-next" id="btnNext" onclick="nextEpoch()">⚡ 发动因果流转（结算）</button>
+    </div>
+
+    <div class="modal" id="modal">
+        <div class="modal-box">
+            <h2 class="log-title" id="modalTitle">☄️ 纪元推演</h2>
+            <div id="logContent" style="margin-bottom: 8px;"></div>
+            <div class="science-card" id="scienceDecode"></div>
+            <div class="worksheet-panel">
+                <div style="font-weight:bold; color:var(--gold); margin-bottom:4px;">📜 本纪元思辨 · 植物起了什么作用？（一句话）</div>
+                <textarea id="turnNote" rows="1" placeholder="例：树冠截留雨水促下渗，而非变成地表径流……"></textarea>
+            </div>
+            <button class="btn-next" style="width:100%; font-size:1em; padding:12px; margin-top:12px;" onclick="closeModal()">继续挣扎</button>
+        </div>
+    </div>
+
+<script>
+    const CITIES_POOL = [
+        { name: "钢铁帝都·北京", trait: "资本雄厚，但常年缺水", base: { gold: 180, surface: 10, ground: 20, pollution: 10, trees: 3, factories: 1 } },
+        { name: "江南水乡·杭州", trait: "水源充沛，生态优良", base: { gold: 100, surface: 20, ground: 60, pollution: 0, trees: 6, factories: 0 } },
+        { name: "大漠孤城·兰州", trait: "极度干涸，工业潜力巨大", base: { gold: 120, surface: 0, ground: 20, pollution: 5, trees: 1, factories: 0 } },
+        { name: "魔都幻境·上海", trait: "商业繁荣，治污刻不容缓", base: { gold: 200, surface: 20, ground: 30, pollution: 25, trees: 2, factories: 2 } },
+        { name: "林海雪原·哈尔滨", trait: "森林茂密，底蕴深厚", base: { gold: 130, surface: 10, ground: 50, pollution: 5, trees: 5, factories: 0 } },
+        { name: "日光之城·拉萨", trait: "圣洁之地，气候敏感", base: { gold: 90, surface: 10, ground: 30, pollution: 0, trees: 2, factories: 0 } },
+		{ name: "九河下梢·天津", trait: "中西结合，工业发达", base: { gold: 200, surface: 15, ground: 15, pollution: 80, trees: 0, factories: 5 } },
+        { name: "塞上江南·银川", trait: "沟渠众多，农耕发达", base: { gold: 110, surface: 20, ground: 30, pollution: 3, trees: 2, factories: 2 } },
+        { name: "丝路重镇·乌鲁木齐", trait: "贸易枢纽，历史悠久", base: { gold: 210, surface: 10, ground: 10, pollution: 0, trees: 0, factories: 0} },
+        { name: "山清水秀·柳州", trait: "工业发达，喀斯特众多", base: { gold: 130, surface: 30, ground: 40, pollution: 4, trees: 5, factories: 3} },
+		{ name: "天涯海角·三亚", trait: "热带海滨，椰林丛生", base: { gold: 150, surface: 70, ground: 30, pollution: 1, trees: 8, factories: 0} },
+		{ name: "一衣带水·台北", trait: "海峡对岸，有山有水", base: { gold: 170, surface: 50, ground: 50, pollution: 4, trees: 6, factories: 4} }
+    ];
+
+    let maxTurns = 8;
+    let playerCount = 4;
+    const CORE_EVENT_TYPES = ['storm', 'drought', 'erosion', 'sandstorm'];
+
+    // 综合分加权权重（规则页可调）：金钱 / 地下水 / 洁净度(100-污染)
+    const weightCfg = { money: 0.4, ground: 0.4, clean: 0.2 };
+
+    let state = { turn: 1, players: [], gameOver: false, globalRainMult: 1.0, turnPlan: [], notes: [], prevEco: 1.0 };
+
+    let newTreeFlags = {};
+
+    const SCIENCE_DECODE = {
+        storm: '🌧️ 树冠与枯枝落叶层像海绵促<b>下渗</b>成地下水；无植被则变<b>地表径流</b>冲走表土——植物“涵养水源、保持水土”。',
+        drought: '☀️ 树冠遮荫减少<b>蒸发</b>，根系锁住深层水。<b>蒸发</b>是物理失水，<b>蒸腾</b>是植物把水送回大气，二者不同。',
+        erosion: '🌬️ 根系<b>固土</b>，地上部分降低风速；砍光树后表土失去保护，随风随水流失。',
+        bloom: '🌺 气孔<b>蒸腾</b>把液态水送入大气，提高湿度、促进降水——植物是水循环的“生物水泵”。',
+        transpiration: '♨️ <b>蒸腾</b>是水循环动力，水汽经气孔散失；树冠遮荫同时减少地表蒸发。蒸腾<b>不是</b>灾害。',
+        invest: '💰 工业耗水并带来污染；水循环被扰动后恢复更慢。',
+        eco_rain: '🌿 森林土壤像水库，把降水转成地下水储存，叫<b>涵养水源</b>。',
+        pollution_wave: '☣️ 污染物随雨水下渗污染地下水；植被土壤能过滤，超过限度则崩溃。',
+        acid_rain: '☣️ 二氧化硫、氮氧化物遇雨成<b>酸雨</b>，酸化土壤、伤根、污染水体。',
+        heavy_rain: '🌧️ 森林<b>蒸腾</b>增湿促降水；雨水落林地被<b>截留下渗</b>成地下水，裸地易洪涝。',
+        mega_drought: '🔥 植被少→<b>蒸腾</b>弱→水汽少→降水少，形成恶性循环。',
+		sandstorm: '🏜️ <b>沙尘暴</b>：缺少植被固沙，大风卷起地表沙尘；森林可以防风固沙，降低沙尘暴破坏。',
+        nuclear_leak: '☢️ <b>核泄漏</b>重度放射性污染，直接杀伤植物根系与叶片，水土同步遭到重度污染，极难治理。',
+        pollution_transport: '🌬️ <b>大气污染输送</b>污染物可以通过大气环流跨区域传输，污染不是孤立的区域问题，会影响周边地区。',
+        karst: '🕳️ <b>岩溶（喀斯特）</b>：地下水溶蚀石灰岩形成溶洞、地下河；溶洞扩大到一定程度会<b>崩塌</b>，地表水下灌、地下水沿通道出露。钻井打通后，井水也成为地下水蒸发与连通的通道。',
+        normal: '🌤️ 水循环有<b>蒸发、降水、下渗、径流</b>；植物靠根系吸水、叶片蒸腾参与。'
+    };
+
+    let audioCtx = null;
+    let soundEnabled = true;
+    function initAudio() {
+        if (!audioCtx) {
+            try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+            catch (e) { audioCtx = false; return; }
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+    function tone(freq, dur, type, vol, delay) {
+        if (!audioCtx || !soundEnabled) return;
+        type = type || 'sine'; vol = (vol == null) ? 0.06 : vol; delay = delay || 0;
+        let t = audioCtx.currentTime + delay;
+        let osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+        osc.type = type; osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(vol, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(t); osc.stop(t + dur);
+    }
+    function noiseBurst(dur, vol, cutoff) {
+        if (!audioCtx || !soundEnabled) return;
+        let len = Math.floor(audioCtx.sampleRate * dur);
+        let buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        let d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+        let src = audioCtx.createBufferSource(); src.buffer = buf;
+        let f = audioCtx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cutoff;
+        let g = audioCtx.createGain();
+        g.gain.setValueAtTime(vol, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        src.connect(f); f.connect(g); g.connect(audioCtx.destination); src.start();
+    }
+    function sfxThunder() { noiseBurst(1.3, 0.22, 300); tone(55, 1.1, 'sawtooth', 0.1); }
+    function sfxRain() { noiseBurst(1.6, 0.05, 1600); }
+    function sfxHeat() { tone(170, 1.1, 'sawtooth', 0.045); noiseBurst(0.9, 0.035, 800); }
+    function sfxBanner() { tone(220, 0.28, 'sawtooth', 0.055); tone(330, 0.3, 'sawtooth', 0.045, 0.1); }
+    function sfxWin() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.4, 'sine', 0.055, i * 0.13)); }
+
+    document.addEventListener('click', function (e) {
+        if (e.target.closest('button')) { initAudio(); }
+    });
+
+    function toggleSound() {
+        soundEnabled = !soundEnabled;
+        let btn = document.getElementById('soundToggle');
+        btn.textContent = soundEnabled ? '🔊 音效开' : '🔇 音效关';
+        btn.classList.toggle('muted', !soundEnabled);
+        if (soundEnabled) initAudio();
+    }
+
+    function startGame() {
+        initAudio();
+        document.getElementById('rules-turn').textContent = maxTurns;
+        document.getElementById('rules-screen').classList.add('hidden');
+    }
+
+    // 保底：三大核心事件各出现一次；其余回合按当前生态指数动态抽取
+    function buildTurnPlan() {
+        let plan = Array(maxTurns).fill(null);
+        let core = [...CORE_EVENT_TYPES].sort(() => 0.5 - Math.random());
+        // 随机挑选回合安放核心事件，但保证都在总回合范围内
+        let slots = [...Array(maxTurns).keys()].sort(() => 0.5 - Math.random()).slice(0, core.length);
+        core.forEach((type, i) => { plan[slots[i]] = type; });
+        return plan.map(t => t ? EVENTS.find(e => e.type === t) : null);
+    }
+
+    // 按生态状态动态选事件：污染高→酸雨；树多【不】增加降雨概率；树少→干旱
+    function dynamicEvent() {
+        let alive = state.players.filter(p => p.alive);
+        let avgTrees = alive.length ? alive.reduce((s, p) => s + p.trees, 0) / alive.length : 0;
+        let avgPol = alive.length ? alive.reduce((s, p) => s + p.pollution, 0) / alive.length : 0;
+        let eco = state.globalRainMult;
+        let candidates = [];
+        if (avgPol >= 30) candidates.push('acid_rain', 'acid_rain','pollution_transport');
+        if (eco <= 0.78 || avgTrees <= 1.5) candidates.push('mega_drought','sandstorm');
+        //高污染概率触发核泄漏
+        if(avgPol >=60) candidates.push('nuclear_leak');
+        candidates.push('invest', 'eco_rain', 'pollution_wave', 'normal', 'bloom', 'transpiration', 'karst');
+
+        // 降雨事件固定 10% 概率，与树木数量、生态指数完全脱钩
+        let type = (Math.random() < 0.10)
+            ? 'heavy_rain'
+            : candidates[Math.floor(Math.random() * candidates.length)];
+        let reason = '';
+        if (type === 'acid_rain' && avgPol >= 30) reason = '污染偏高 ☣️ 酸雨风险上升';
+        else if (type === 'mega_drought' && (eco <= 0.78 || avgTrees <= 1.5)) reason = '植被稀疏 🔥 水汽匮乏，干旱逼近';
+        return { evt: EVENTS.find(e => e.type === type), reason: reason };
+    }
+
+    function showEventBanner(evt) {
+        const banner = document.getElementById('event-banner');
+        const core = document.getElementById('banner-core');
+        document.getElementById('banner-icon').textContent = evt.name.split(' ')[0];
+        document.getElementById('banner-name').textContent = evt.name;
+        document.getElementById('banner-desc').textContent = evt.desc;
+        core.classList.remove('banner-glitch');
+        void core.offsetWidth;
+        banner.classList.add('active');
+        core.classList.add('banner-glitch');
+        sfxBanner();
+        if (evt.type === 'storm' || evt.type === 'erosion' || evt.type === 'heavy_rain') setTimeout(sfxThunder, 320);
+        if (evt.type === 'drought' || evt.type === 'transpiration' || evt.type === 'mega_drought') sfxHeat();
+        if (evt.type === 'storm' || evt.type === 'normal' || evt.type === 'eco_rain' || evt.type === 'heavy_rain') setTimeout(sfxRain, 420);
+        if (evt.type === 'acid_rain') { setTimeout(sfxRain, 300); tone(120, 0.9, 'sawtooth', 0.07, 0.4); }
+        setTimeout(() => banner.classList.remove('active'), 1600);
+    }
+
+    function changeTurns() {
+        let val = parseInt(document.getElementById('turn-select').value, 10);
+        if (isNaN(val) || val < 4) val = 4;
+        if (val > 30) val = 30;
+        maxTurns = val;
+        document.getElementById('ui-max-turn').textContent = val;
+        state.turnPlan = buildTurnPlan();
+        if (state.turn > maxTurns) { state.turn = maxTurns; }
+        renderUI();
+        updateBroadcast(`📡 纪元轮数已调整为 ${maxTurns}，天象牌库已重新推演！`);
+    }
+
+    function changePlayers() {
+        let val = parseInt(document.getElementById('player-select').value, 10);
+        if (isNaN(val) || val < 1) val = 1;
+        if (val > 6) val = 6;
+        playerCount = val;
+        // 重置对局并按新人数重新生成城邦
+        state = { turn: 1, players: [], gameOver: false, globalRainMult: 1.0, turnPlan: [], notes: [], prevEco: 1.0 };
+        newTreeFlags = {};
+        initGame();
+        renderUI();
+        updateBroadcast(`📡 城邦数量已调整为 ${playerCount}，纪元重新开启！`);
+    }
+
+    // 读取规则页权重设置（金钱/地下水/洁净度），负值按 0 处理
+    function updateWeights() {
+        const read = (id, def) => {
+            let v = parseFloat(document.getElementById(id).value);
+            if (isNaN(v) || v < 0) v = def;
+            return v;
+        };
+        weightCfg.money = read('w-money', 0.4);
+        weightCfg.ground = read('w-ground', 0.4);
+        weightCfg.clean = read('w-clean', 0.2);
+    }
+
+    function initGame() {
+        let shuffled = [...CITIES_POOL].sort(() => 0.5 - Math.random());
+        let selected = shuffled.slice(0, playerCount);
+        
+        state.players = selected.map((city, index) => {
+            const caveLuck = /柳州|三亚/.test(city.name); // 喀斯特分布区，溶洞概率更高
+            return {
+                id: index + 1,
+                name: city.name,
+                trait: city.trait,
+                gold: city.base.gold + Math.floor(Math.random() * 20 - 10),
+                surface: city.base.surface, 
+                ground: city.base.ground,   
+                pollution: Math.max(0, city.base.pollution + Math.floor(Math.random() * 10 - 5)),
+                trees: city.base.trees,
+                factories: city.base.factories,
+                alive: true,
+                deathReason: "",
+                actionsLeft: 3,
+                // === 钻井与岩溶系统（最多 5 口井，每口钻 5 次打通） ===
+                wells: [],           // 每口井 { drill:0, connected:false }
+                cave: null,          // { type:'none'|'half'|'rich', size:1|2|.., water:number }
+                caveChance: 0,       // 岩溶侵蚀累积的额外挖洞概率加成
+                caveLuck: caveLuck   // 原生溶洞概率是否偏高
+            };
+        });
+        
+        state.turnPlan = buildTurnPlan();
+        updateBroadcast(`📡 纪元开启！${maxTurns} 个纪元，天象变幻难测——污染招酸雨，护林固水土！`);
+    }
+
+    // 扩充的随机事件库
+    const EVENTS = [
+        { type: 'normal', name: '🌤️ 天道酬勤（风调雨顺）', rain: 30, evap: 10, desc: '苍穹降下恩泽，水脉平稳流转。' },
+        { type: 'storm', name: '🌊 灭世狂澜（特大暴雨）', rain: 70, evap: 5, desc: '天河倒灌！若无巨木截留与下渗，必化为灭顶洪灾！' },
+        { type: 'drought', name: '🔥 焚天赤地（极度干旱）', rain: 10, evap: 40, desc: '十日耀空！大地龟裂，没有树冠遮蔽，地下水将被榨干。' },
+        { type: 'erosion', name: '🏜️ 水土流失（狂风剥蚀）', rain: 20, evap: 20, desc: '狂风肆虐！地表裸露的城邦缺乏根系固土，水土俱失。' },
+        { type: 'bloom', name: '🌺 万物生发（灵气复苏）', rain: 40, evap: 5, desc: '天降祥瑞！庞大森林蒸腾水汽，反哺大气，形成降水内循环。' },
+        { type: 'transpiration', name: '♨️ 赤焰蒸腾（温室效应）', rain: 20, evap: 50, desc: '热浪滚滚，地表水分剧烈蒸发。树冠遮荫可锁住土壤水；叶片气孔的蒸腾把水汽送回苍穹，正是下一场甘霖的源头。' },
+        // 新增事件
+        { type: 'invest', name: '💰 招商引资（资本狂欢）', rain: 20, evap: 15, desc: '商业考察团降临！工厂越多的城邦，将获得越丰厚的投资回报，但工业耗水剧增！' },
+        { type: 'eco_rain', name: '🌿 生态补水（人工干预）', rain: 35, evap: 5, desc: '生态部门介入，实施跨流域调水。森林覆盖率高的城邦将获得大量地下水补充。' },
+        { type: 'pollution_wave', name: '☣️ 排污风暴（环保督察）', rain: 15, evap: 10, desc: '雾霾锁城！污染过高的城邦将面临重罚，且污染会直接渗入地下水脉。' },
+        { type: 'acid_rain', name: '☣️ 腐蚀酸雨（污染反噬）', rain: 25, evap: 8, desc: '工业废气与云中水汽结合化作酸雨！污染越重，酸蚀越烈，树木与水源同受其害。' },
+        { type: 'heavy_rain', name: '🌧️ 丰沛甘霖（蒸腾反哺）', rain: 85, evap: 5, desc: '林海蒸腾的水汽充盈天穹，化作连绵甘霖！林茂之邦得以蓄水，秃土之邦反遭洪涝。' },
+        { type: 'mega_drought', name: '🔥 赤地千里（水汽枯竭）', rain: 2, evap: 55, desc: '植被稀少，蒸腾几近停摆，天空再无水汽可凝——大地在烈日下龟裂。' },
+		{ type: 'sandstorm', name: '🏜️ 黄沙蔽日（沙尘暴）', rain: 5, evap: 45, desc: '狂风裹挟黄沙席卷大地！植被不足的城邦树木被连根拔起，扬尘加剧全域污染。' },
+        { type: 'nuclear_leak', name: '☢️ 核泄漏事故', rain: 10, evap: 20, desc: '工业储存设施发生严重核泄漏！辐射尘埃散落城邦，污染疯狂飙升，林木大批枯萎。' },
+        { type: 'pollution_transport', name: '🌬️ 大气污染输送', rain: 25, evap: 12, desc: '大气环流发生异常，高污染城邦的废气随风远距离输送，污染向洁净城邦扩散转移。' },
+        { type: 'karst', name: '🕳️ 岩溶侵蚀（喀斯特溶蚀）', rain: 20, evap: 18, desc: '地下水长期溶蚀碳酸盐岩，溶洞悄然扩大；洞体过大则可能垮塌，地表水顺井与溶洞灌入地下，地下水亦沿通道溢出。' }
+
+    ];
+
+    function updateBroadcast(msg) {
+        let b = document.getElementById('broadcast-text');
+        b.textContent = msg;
+        b.style.animation = 'none';
+        b.offsetHeight; 
+        b.style.animation = 'marquee 20s linear infinite';
+    }
+
+    // 地下水随污染程度渐变：清澈蓝 → 灰绿 → 墨褐 → 紫黑
+    function groundGradient(pollution) {
+        let t = Math.max(0, Math.min(100, pollution)) / 100;
+        let lerp = (a, b) => Math.round(a + (b - a) * t);
+        let top = `rgb(${lerp(29, 68)},${lerp(78, 32)},${lerp(216, 12)})`;
+        let bot = `rgb(${lerp(23, 26)},${lerp(37, 10)},${lerp(84, 30)})`;
+        return `linear-gradient(180deg, ${top}, ${bot})`;
+    }
+
+    // 治理污染费用随污染程度递增：污染越高，净化越贵
+    function getPurifyCost(p) {
+        return Math.round(15 + Math.max(0, p.pollution) * 0.4);
+    }
+
+    // 地下水储水容积：基础 100，每段溶洞额外 +10（溶洞本身就是地下储水空间）
+    function groundMax(p) {
+        return 100 + (p.cave ? p.cave.size * 10 : 0);
+    }
+
+    // === 多井系统：最多 5 口井，每口钻 5 次打通 ===
+    const MAX_WELLS = 5;
+    const WELL_DRILL_NEED = 5;
+    function connectedWells(p) { return p.wells.filter(w => w.connected).length; }
+    function activeWell(p) { return p.wells.find(w => !w.connected) || null; }
+    function wellFull(p) { return p.wells.length >= MAX_WELLS && p.wells.every(w => w.connected); }
+
+    // 综合分：按可调权重计算金钱 / 地下水 / 洁净度(100-污染)，权重归一化后加权
+    function scoreBreakdown(p) {
+        const money = Math.max(0, p.gold);
+        const water = Math.max(0, p.ground);
+        const clean = Math.max(0, Math.min(100, 100 - p.pollution));
+        const sum = (weightCfg.money + weightCfg.ground + weightCfg.clean) || 1;
+        const wm = weightCfg.money / sum, wg = weightCfg.ground / sum, wc = weightCfg.clean / sum;
+        return {
+            money, water, clean, wm, wg, wc,
+            sMoney: money * wm, sWater: water * wg, sClean: clean * wc,
+            total: money * wm + water * wg + clean * wc
+        };
+    }
+    function calcScore(p) { return scoreBreakdown(p).total; }
+
+    function showFloatText(panelId, text, color) {
+        let panel = document.getElementById(panelId);
+        let el = document.createElement('div');
+        el.className = 'float-text';
+        el.textContent = text;
+        el.style.color = color;
+        el.style.left = (Math.random() * 50 + 25) + '%';
+        el.style.top = '50%';
+        panel.appendChild(el);
+        setTimeout(() => el.remove(), 1200);
+    }
+
+    function renderUI() {
+        const board = document.getElementById('gameBoard');
+        board.innerHTML = '';
+        
+        let aliveCount = 0;
+        let totalTrees = 0;
+        let totalPollution = 0;
+        let totalWater = 0;
+
+        state.players.forEach((p) => {
+            if(p.alive) {
+                aliveCount++;
+                totalTrees += p.trees;
+                totalPollution += p.pollution;
+                totalWater += p.surface + p.ground;
+            }
+
+            let gMax = groundMax(p);
+            let gPct = Math.max(0, Math.min(100, p.ground / gMax * 100));
+            let sPct = Math.max(0, Math.min(100, p.surface));
+            let pPct = Math.max(0, Math.min(100, p.pollution));
+            let isNewTree = newTreeFlags[p.id] ? 'new-tree' : '';
+
+            // 钻井与溶洞状态文案
+            const conn = connectedWells(p);
+            const active = activeWell(p);
+            const drillLabel = `🚰 井 ${conn}/${MAX_WELLS}${active ? ` · ⛏️${active.drill}/${WELL_DRILL_NEED}` : (p.wells.length < MAX_WELLS ? ' · 可钻新井' : ' · 满井')}`;
+            const caveLabel = p.cave
+                ? (p.cave.type === 'rich' ? '💎 富水溶洞' : p.cave.type === 'half' ? '💧 半水溶洞' : '🕳️ 无水溶洞') + ` ×${p.cave.size}`
+                : '🕳️ 尚未遇溶洞';
+
+            // 树木堆叠成单行：数量越多字体越小、重叠越紧，可摆放更多树
+            let treesHTML = '';
+            let shown = Math.min(14, p.trees);
+            let treeFont = p.trees <= 6 ? '1.7em' : p.trees <= 10 ? '1.4em' : '1.15em';
+            let treeOverlap = p.trees <= 6 ? '-6px' : p.trees <= 10 ? '-10px' : '-13px';
+            for(let i=0; i<shown; i++) {
+                treesHTML += `<div class="anim-tree ${isNewTree}" style="font-size:${treeFont}; margin-left:${i === 0 ? '0' : treeOverlap}; animation-delay: ${i*0.08}s">🌲</div>`;
+            }
+            if(p.trees > 14) treesHTML += `<span style="color:var(--forest); font-weight:bold; font-size:15px; align-self:center; margin-left:2px; text-shadow:0 0 5px #000;">+${p.trees-14}</span>`;
+
+            let factoriesHTML = '';
+            let smokeSpeed = 1.2;
+            if(p.factories > 0) {
+                smokeSpeed = Math.max(0.2, 1.2 - (p.factories - 1) * 0.25); 
+                factoriesHTML = `
+                    <div class="anim-factory">🏭
+                        <div class="smoke-container">
+                            <div class="smoke active" style="--smoke-speed: ${smokeSpeed}s;"></div>
+                            <div class="smoke active" style="--smoke-speed: ${smokeSpeed}s; animation-delay: ${smokeSpeed/2}s;"></div>
+                        </div>
+                    </div>`;
+            }
+
+            const card = document.createElement('div');
+            card.className = `player-panel ${!p.alive ? 'dead' : ''}`;
+            card.id = `panel-${p.id}`;
+            
+            let deathHTML = '';
+            if(!p.alive) {
+                deathHTML = `
+                    <div class="death-overlay">
+                        <div class="death-skull">💀</div>
+                        <div class="death-title">城邦陨落</div>
+                        <div class="death-reason-box">
+                            ${p.deathReason}
+                        </div>
+                    </div>
+                `;
+            }
+
+            let tourismIncome = p.trees * 8;
+            const tourWarn = tourismIncome >= 150 ? `<span style="color:#fb923c;">⚠️污染+${7 + Math.round((tourismIncome - 150) / 15)}</span>` : '';
+
+            card.innerHTML = `
+                ${deathHTML}
+                <div class="city-title">
+                    ${p.name}
+                    <span class="city-trait">${p.trait}</span>
+                </div>
+                
+                <div class="stat-row" style="justify-content: space-between; background: rgba(0,0,0,0.3); padding: 6px; border-radius: 6px;">
+                    <span>💰 资金: <b style="color:var(--gold); font-size:1.1em;">${p.gold}</b></span>
+                    <span>⚡ 行动力: <b style="color:#f59e0b; font-size:1.2em;">${p.actionsLeft}</b>/3</span>
+                </div>
+
+                <div class="stat-row" style="justify-content: space-between; background: rgba(0,0,0,0.3); padding: 6px; border-radius: 6px; margin-top:6px;">
+                    <span>${drillLabel}</span>
+                    <span style="font-size:0.85em; color:#cbd5e1;">${caveLabel}</span>
+                </div>
+
+                <!-- 双进度条（地下水与地表水分离） -->
+                <div class="stat-row" style="flex-direction:column; gap:2px; margin-top:8px;">
+                    <div style="display:flex; justify-content:space-between;"><span>🟤 地下水 (稳定/抗灾)</span> <span>${Math.round(p.ground)}/${gMax}</span></div>
+                    <div class="stat-bar-bg"><div class="stat-bar-fill fill-ground" style="width:${gPct}%; background:${groundGradient(p.pollution)}"></div></div>
+                </div>
+                <div class="stat-row" style="flex-direction:column; gap:2px; margin-top:4px;">
+                    <div style="display:flex; justify-content:space-between;"><span>🌊 地表水 (易蒸发/洪涝)</span> <span>${Math.round(p.surface)}/100</span></div>
+                    <div class="stat-bar-bg"><div class="stat-bar-fill fill-surface" style="width:${sPct}%"></div></div>
+                </div>
+                
+                <div class="stat-row" style="flex-direction:column; gap:2px; margin-top:6px;">
+                    <div style="display:flex; justify-content:space-between;"><span>☢️ 污染侵蚀</span> <span>${Math.round(p.pollution)}%</span></div>
+                    <div class="stat-bar-bg"><div class="stat-bar-fill fill-pollution" style="width:${pPct}%"></div></div>
+                </div>
+
+                <div class="cycle-area" id="cycle-${p.id}">
+                    <div class="anim-sun"></div>
+                    <div class="anim-cloud">☁️</div>
+                    <div class="anim-rain-box" id="rain-${p.id}"></div>
+                    
+                    <svg class="anim-mountain-svg" viewBox="0 0 200 140" preserveAspectRatio="none">
+                        <path d="M 0 140 L 40 50 Q 60 20 80 40 T 140 90 L 200 140 Z" fill="#475569" />
+                        <path d="M 40 50 Q 60 20 80 40 L 120 90 L 40 140 Z" fill="#64748b" />
+                        <path d="M 40 50 Q 60 20 80 40 Q 85 45 90 55 Q 60 65 35 65 Q 38 55 40 50 Z" fill="#f8fafc" />
+                    </svg>
+                    
+                    <div class="anim-groundwater" style="height: ${Math.max(4, gPct * 0.55)}px; background:${groundGradient(p.pollution)};"><div class="water-shine"></div><span class="soil-label">地下水</span></div>
+                    <div class="anim-soil"><span class="soil-label" style="top:2px; color:#fde68a;">土层</span></div>
+                    ${p.cave ? `<div class="anim-cave" style="left:${Math.min(62, 18 + p.cave.size * 9)}%;">🕳️<span class="cave-tag">溶洞×${p.cave.size}</span></div>` : ''}
+                    ${p.wells.length ? `<div class="anim-well-row">${p.wells.map(w => `<span class="anim-well ${w.connected ? 'on' : 'off'}">${w.connected ? '🚰' : '⛏️'}<span class="cave-tag">${w.connected ? '通' : w.drill + '/5'}</span></span>`).join('')}</div>` : ''}
+                    <div class="anim-surfacewater" style="height: ${Math.max(4, sPct * 0.7)}px;"><div class="water-shine" style="animation-delay:-1.2s"></div></div>
+                    <div class="crack-overlay"></div>
+                    
+                    <div class="anim-trees">${treesHTML}</div>
+                    ${factoriesHTML}
+                </div>
+
+                <div class="action-grid">
+                    <button class="btn btn-wood" onclick="action(${p.id}, 'wood')" ${p.actionsLeft<=0 || !p.alive || p.trees<=0 ?'disabled':''}>🪓 伐木<br><span>+50💰</span></button>
+                    <button class="btn btn-factory" onclick="action(${p.id}, 'factory')" ${p.actionsLeft<=0 || !p.alive ?'disabled':''}>🏭 建厂<br><span>+120💰</span></button>
+                    <button class="btn btn-tree" onclick="action(${p.id}, 'tree')" ${p.actionsLeft<=0 || !p.alive || p.gold<25 ?'disabled':''}>🌲 造林<br><span>-25💰</span></button>
+                    <button class="btn btn-water" onclick="action(${p.id}, 'purify')" ${p.actionsLeft<=0 || !p.alive || p.gold<getPurifyCost(p) ?'disabled':''}>🧪 净化<br><span>-${getPurifyCost(p)}💰</span></button>
+                    
+                    <button class="btn btn-tourism" onclick="action(${p.id}, 'tourism')" ${p.actionsLeft<=0 || !p.alive || p.trees===0 ?'disabled':''}>🏕️ 旅游<br><span>+${tourismIncome}💰 ${tourWarn}</span></button>
+                    <button class="btn btn-reservoir" onclick="action(${p.id}, 'reservoir')" ${p.actionsLeft<=0 || !p.alive || p.gold<30 ?'disabled':''}>🌊 水利<br><span>-30💰</span></button>
+                    <button class="btn btn-rain" onclick="action(${p.id}, 'rain')" ${p.actionsLeft<=0 || !p.alive || p.gold<35 || p.surface<=0 ?'disabled':''}>🚰 排水<br><span>-35💰 · 🌊-20</span></button>
+                    <button class="btn btn-reforest" onclick="action(${p.id}, 'reforest')" ${p.actionsLeft<=0 || !p.alive || p.gold<45 ?'disabled':''}>🌱 退耕<br><span>-45💰</span></button>
+                    <button class="btn btn-drill" onclick="action(${p.id}, 'drill')" ${p.actionsLeft<=0 || !p.alive || wellFull(p) || p.gold<20 ?'disabled':''}>⛏️ 钻井<br><span>-20💰 ${wellFull(p) ? `${MAX_WELLS}/${MAX_WELLS} 全通` : `井${p.wells.length}/${MAX_WELLS}${active ? ' ·' + active.drill + '/5' : ''}`}</span></button>
+                </div>
+            `;
+            board.appendChild(card);
+        });
+
+        document.getElementById('ui-turn').textContent = state.turn;
+        document.getElementById('ui-alive').textContent = aliveCount;
+
+        // 灵敏生态指数：树木 55% + 水量 25% + 洁净度 20%，范围 0.3 ~ 1.6
+        let n = Math.max(1, aliveCount);
+        let treeIdx = totalTrees / (n * 5);              // 每邦约 5 棵为健康基准
+        let waterIdx = totalWater / (n * 90);            // 地表+地下合计约 90 为基准
+        let cleanIdx = 1 - (totalPollution / n) / 100;   // 污染越低越洁净
+        let ecoRaw = treeIdx * 0.55 + waterIdx * 0.25 + cleanIdx * 0.20;
+        let rainMult = Math.min(1.6, Math.max(0.3, ecoRaw));
+        let delta = rainMult - state.prevEco;               // 与上一回合的差值
+        let changed = Math.abs(delta) > 0.006;
+        state.prevEco = rainMult;
+        state.globalRainMult = rainMult;
+        let rainPct = rainMult * 100;
+        let rainEl = document.getElementById('ui-global-rain');
+        rainEl.textContent = rainPct.toFixed(1) + '%';
+        if (changed) { rainEl.classList.remove('num-pulse'); void rainEl.offsetWidth; rainEl.classList.add('num-pulse'); }
+
+        // Δ 变化量：直观显示本回合指数升降
+        let deltaEl = document.getElementById('eco-delta');
+        if (deltaEl) {
+            let d = delta * 100;
+            if (Math.abs(d) < 0.05) {
+                deltaEl.textContent = '→';
+                deltaEl.style.color = '#94a3b8';
+            } else if (d > 0) {
+                deltaEl.textContent = `▲+${d.toFixed(1)}`;
+                deltaEl.style.color = '#4ade80';
+            } else {
+                deltaEl.textContent = `▼${d.toFixed(1)}`;
+                deltaEl.style.color = '#ef4444';
+            }
+            if (changed) { deltaEl.classList.remove('delta-pop'); void deltaEl.offsetWidth; deltaEl.classList.add('delta-pop'); }
+        }
+
+        // 进度条以中线(100%)为基准左右双向变动：高于100%向右延伸，低于100%向左延伸
+        let bar = document.getElementById('global-bar-fill');
+        let clamped = Math.max(30, Math.min(160, rainPct)); // 指数范围 30%~160%
+        let barW;
+        if (clamped >= 100) {
+            barW = (clamped - 100) / 60 * 50;             // 100→160 映射为 0→50% 宽
+            bar.style.left = '50%';
+            bar.style.background = rainPct < 110 ? 'linear-gradient(90deg,#f59e0b,#38bdf8)' : 'linear-gradient(90deg,#38bdf8,#4ade80)';
+        } else {
+            barW = (100 - clamped) / 70 * 50;             // 100→30 映射为 0→50% 宽
+            bar.style.left = (50 - barW) + '%';
+            bar.style.background = rainPct < 70 ? 'linear-gradient(90deg,#ef4444,#f59e0b)' : 'linear-gradient(90deg,#f59e0b,#fbbf24)';
+        }
+        bar.style.width = barW + '%';
+        if (changed) { bar.classList.remove('bar-flash'); void bar.offsetWidth; bar.classList.add('bar-flash'); }
+
+        // 生态趋势提示，直观看到指数变化与天象预兆
+        let trendEl = document.getElementById('eco-trend');
+        if (trendEl) {
+            let diff = rainMult - 1.0;
+            let arrow = diff > 0.08 ? '↑' : diff < -0.08 ? '↓' : '→';
+            let color = diff > 0.08 ? '#4ade80' : diff < -0.08 ? '#ef4444' : '#94a3b8';
+            let forecast = rainPct >= 110 ? '🌧️ 降水偏多' : rainPct <= 78 ? '🔥 干旱风险' : '🌤️ 天象平稳';
+            trendEl.innerHTML = `${arrow} ${forecast}`;
+            trendEl.style.color = color;
+        }
+
+        setTimeout(() => { newTreeFlags = {}; }, 1000);
+
+        if (aliveCount === 0 && !state.gameOver) {
+            state.gameOver = true;
+            showFinalScreen();
+        }
+    }
+
+    function action(pId, type) {
+        let p = state.players.find(x => x.id === pId);
+        if(!p || !p.alive) return;
+        if(p.actionsLeft <= 0) return;
+
+        let cost = 0;
+        if(type === 'tree') cost = 25;
+        if(type === 'purify') cost = getPurifyCost(p);
+        if(type === 'reservoir') cost = 30;
+        if(type === 'rain') cost = 35;
+        if(type === 'reforest') cost = 45;
+        if(type === 'drill') cost = 20;
+        
+        if ((type === 'tourism' || type === 'wood') && p.trees <= 0) return;
+        if (p.gold < cost) return;
+
+        p.actionsLeft--;
+        let cycleBox = document.getElementById(`cycle-${p.id}`);
+        let panelId = `panel-${p.id}`;
+
+        if (type === 'wood') {
+            p.gold += 50; p.trees -= 1; p.ground -= 4; 
+            showFloatText(panelId, '-1🌲 +50💰', '#fbbf24');
+            updateBroadcast(`📢 ${p.name} 发动了【逆天伐木】！大地在颤抖，森林在哭泣！`);
+            // 2% 概率挖出传说中的金种子
+            if (Math.random() < 0.02) {
+                p.gold += 5000;
+                showFloatText(panelId, '🌟 金种子 +5000💰', '#fde047');
+                createParticle(cycleBox, '🌟', '金种子！', 55, 55, 'floatUp');
+                updateBroadcast(`🌟 天降鸿运！【${p.name}】伐木时意外挖出传说中的<b style="color:#fde047">金种子</b>，价值 <b style="color:#fde047">5000 元</b>！全场震惊！`);
+                // 操作页面金色横幅提示
+                const gb=document.createElement('div');
+                gb.className='gold-banner';
+                gb.textContent=`🌟 ${p.name} 伐木意外获得金种子，价值 5000 元！`;
+                document.body.appendChild(gb);
+                setTimeout(()=>{ gb.classList.add('show'); },30);
+                setTimeout(()=>{ gb.classList.remove('show'); setTimeout(()=>gb.remove(),600); },3200);
+            }
+        } else if (type === 'factory') {
+            p.gold += 120; p.pollution += 10; p.surface -= 15; // 建厂消耗大量地表水
+            p.factories++;
+            showFloatText(panelId, '+10☢️ +150💰 -15🌊', '#a855f7');
+            updateBroadcast(`📢 ${p.name} 陷入疯狂，黑化建厂！滚滚黑烟遮蔽了天空，地表水被疯狂抽干！`);
+        } else if (type === 'tree') {
+            p.gold -= 25; p.trees += 1; p.ground += 6; 
+            newTreeFlags[p.id] = true;
+            createParticle(cycleBox, '🌿', '根系固水', 40, 50, 'floatUp');
+            showFloatText(panelId, '+1🌲 +6🟤 -25💰', '#4ade80');
+            updateBroadcast(`📢 ${p.name} 虔诚种树，森罗万象，地下水脉得到涵养。`);
+        } else if (type === 'purify') {
+            p.gold -= cost; p.pollution = Math.max(0, p.pollution - 25);
+            showFloatText(panelId, `-25☢️ -${cost}💰`, '#38bdf8');
+            createParticle(cycleBox, '✨', '涤罪', 60, 60, 'floatUp');
+            updateBroadcast(`📢 ${p.name} 启动了涤罪净化，试图洗清工业的罪孽。`);
+        } else if (type === 'tourism') {
+            let rawIncome = p.trees * 8;
+            let income = Math.min(rawIncome,180); //旅游收入封顶180
+            p.gold += income;
+
+            // 过度旅游：收入≥180 带来严重污染，收入越高污染越重（游客垃圾、酒店排污、栈道侵蚀）
+            if (income >= 150) {
+                const tourPol = 7 + Math.round((income - 150) / 15);
+                p.pollution += tourPol;
+                showFloatText(panelId, `+${income}💰 ⚠️污染+${tourPol}`, '#fb923c');
+                createParticle(cycleBox, '🗑️', '游客垃圾', 55, 45, 'floatUp');
+                updateBroadcast(`📢 ${p.name} 狂揽 ${income} 金币，但过度旅游的反噬来了——游客垃圾与酒店排污使污染 +${tourPol}！`);
+            } else {
+                showFloatText(panelId, `+${income}💰`, '#4ade80');
+                updateBroadcast(`📢 ${p.name} 靠绿水青山吃上了生态旅游饭，狂揽 ${income} 金币！`);
+            }
+        } else if (type === 'reservoir') {
+            p.gold -= 30; p.ground += 15; p.surface += 5;
+            showFloatText(panelId, '+15🟤 +5🌊 -30💰', '#3b82f6');
+            createParticle(cycleBox, '🌊', '兴修水利', 40, 50, 'floatUp');
+            updateBroadcast(`📢 ${p.name} 兴修水利工程，地下水与地表水双双提升！`);
+        } else if (type === 'rain') {
+            let drained = Math.min(p.surface, 20);
+            p.gold -= 35; p.surface -= drained;
+            showFloatText(panelId, `-${drained}🌊 -35💰`, '#38bdf8');
+            createParticle(cycleBox, '🚰', '开渠排水', 40, 60, 'floatUp');
+            updateBroadcast(`📢 ${p.name} 开渠排水，泄去 ${drained} 点地表水，洪涝风险大减！`);
+        } else if (type === 'reforest') {
+            p.gold -= 45; p.trees += 2; p.ground += 12; 
+            newTreeFlags[p.id] = true;
+            showFloatText(panelId, '+2🌲 +12🟤 -45💰', '#4ade80');
+            createParticle(cycleBox, '🌱', '退耕还林', 40, 50, 'floatUp');
+            updateBroadcast(`📢 ${p.name} 大刀阔斧退耕还林，两片新绿拔地而起！`);
+        } else if (type === 'drill') {
+            if (wellFull(p)) return;
+            // 找一口未打通的井；没有则新开一口（不超过 5 口）
+            let well = activeWell(p);
+            if (!well) {
+                if (p.wells.length >= MAX_WELLS) return;
+                well = { drill: 0, connected: false };
+                p.wells.push(well);
+            }
+            p.gold -= cost;
+            well.drill++;
+            let caveMsg = '';
+            // 未拥有溶洞时，本次钻井有概率掘出溶洞（柳州/三亚原生概率更高）
+            if (!p.cave) {
+                let chance = (p.caveLuck ? 0.28 : 0.15) + p.caveChance;
+                if (Math.random() < chance) {
+                    const roll = Math.random();
+                    if (roll < 0.55) {
+                        p.cave = { type: 'none', size: 1, water: 0 };
+                        caveMsg = '掘出一个无水干溶洞！';
+                        createParticle(cycleBox, '🕳️', '无水溶洞', 50, 28, 'floatUp');
+                    } else if (roll < 0.93) {
+                        const w = 3 + Math.floor(Math.random() * 5);
+                        p.cave = { type: 'half', size: 1, water: w };
+                        p.ground += w;
+                        caveMsg = `掘出半水溶洞，封存了 ${w} 点地下水！`;
+                        createParticle(cycleBox, '💧', '半水溶洞', 50, 28, 'floatUp');
+                    } else {
+                        p.cave = { type: 'rich', size: 2, water: 10 };
+                        p.ground += 10;
+                        caveMsg = '💎 罕见富水溶洞！地下水充盈其间！';
+                        createParticle(cycleBox, '💎', '富水溶洞', 50, 28, 'floatUp');
+                    }
+                }
+            }
+            if (well.drill >= WELL_DRILL_NEED) {
+                well.connected = true;
+                p.ground += 8;
+                caveMsg += `第 ${p.wells.length} 口井打通地下水层！`;
+                updateBroadcast(`🚰 【${p.name}】第 ${p.wells.length} 口井打通深层地下水脉，地下水 +8！`);
+            } else {
+                updateBroadcast(`⛏️ 【${p.name}】第 ${p.wells.length} 口井加深至 ${well.drill}/${WELL_DRILL_NEED} 层${caveMsg ? '，' + caveMsg : '，尚不见水。'}`);
+            }
+            const other = p.wells.filter(w => !w.connected).length;
+            showFloatText(panelId, `⛏️ 井 ${p.wells.length}/${MAX_WELLS} · ${well.drill}/${WELL_DRILL_NEED} -20💰`, '#94a3b8');
+        }
+
+        if(p.trees < 0) p.trees = 0;
+        if(p.surface < 0) p.surface = 0;
+        if(p.ground < 0) p.ground = 0;
+        if(p.surface > 100) p.surface = 100;
+        if(p.ground > groundMax(p)) p.ground = groundMax(p);
+        if(p.pollution < 0) p.pollution = 0;
+
+        renderUI();
+        let statEl = document.querySelector(`#panel-${pId} .stat-row b`);
+        if (statEl) { statEl.classList.add('num-pulse'); setTimeout(() => statEl.classList.remove('num-pulse'), 650); }
+    }
+
+    function nextEpoch() {
+        if (state.gameOver) return;
+        
+        let hasActionsLeft = state.players.some(p => p.alive && p.actionsLeft > 0);
+        if(hasActionsLeft && !confirm("⚠️ 还有城邦未用尽行动力，确认要强行推进纪元吗？")) return;
+
+        let planIdx = (state.turn - 1) % Math.max(1, state.turnPlan.length);
+        let evt = state.turnPlan[planIdx];
+        let dynamicReason = '';
+        if (!evt) {
+            let dyn = dynamicEvent();
+            evt = dyn.evt;
+            dynamicReason = dyn.reason;
+        }
+        showEventBanner(evt);
+        let logs = [`<div class="log-item" style="text-align:center; color:#fbbf24; font-size:1.15em; border-bottom:2px solid #334155; padding-bottom:8px;">
+            【天启气象】 ${evt.name}
+            ${dynamicReason ? `<br><span style="font-size:0.85em; color:#7dd3fc;">◈ 天象感应：${dynamicReason}</span>` : ''}
+            <br><span style="font-size:0.8em; color:#94a3b8;">◈ 全球生态指数 ${(state.globalRainMult * 100).toFixed(1)}% 影响本轮降水</span>
+        </div>`];
+
+        let btn = document.getElementById('btnNext');
+        btn.disabled = true;
+        btn.textContent = '🌀 天象演化中...';
+
+        playGlobalWeather(evt.type);
+
+        let ecoPenalty = state.globalRainMult < 0.6;
+        if(ecoPenalty) {
+            logs.push(`<div class="log-item danger" style="text-align:center;">⚠️ 【生态天罚】全球生态指数跌破 60%！所有城邦基础水分额外流失 10%！</div>`);
+        }
+
+        state.players.forEach(p => {
+            if (!p.alive) return;
+            let oldTotal = p.surface + p.ground;
+            let dmgLog = [];
+            let actualRain = evt.rain * state.globalRainMult + (p.vaporBonus || 0);
+            let actualEvap = evt.evap - (p.trees * 2);
+            let groundGain = 0;
+
+            // === 事件特殊逻辑 ===
+            if (evt.type === 'invest') {
+                let profit = p.factories * 60;
+                p.gold += profit;
+                p.surface -= p.factories * 10;
+                if(profit > 0) dmgLog.push(`<span class="success">【招商引资】工厂引来巨额投资，狂赚 ${profit} 金币！但工业耗水导致地表水 -${p.factories*10}。</span>`);
+                else dmgLog.push(`<span>因为没有工厂，错失了招商引资的暴富机会。</span>`);
+            } 
+            else if (evt.type === 'eco_rain') {
+                groundGain = p.trees * 8;
+                p.ground += groundGain;
+                if(groundGain > 0) dmgLog.push(`<span class="success">【生态补水】得益于茂密的森林，额外补充了 ${groundGain} 点地下水！</span>`);
+                else dmgLog.push(`<span>植被太少，无法有效转化生态补水。</span>`);
+            }
+            else if (evt.type === 'pollution_wave') {
+                if (p.pollution > 40) {
+                    let penalty = 30;
+                    p.ground -= penalty;
+                    p.gold -= 30;
+                    dmgLog.push(`<span class="danger">【排污风暴】污染超标，被罚款 30 金币，且剧毒渗入地下，地下水 -${penalty}！</span>`);
+                } else {
+                    dmgLog.push(`<span class="success">【排污风暴】环保达标，安然无恙。</span>`);
+                }
+            }
+            else if (evt.type === 'acid_rain') {
+                let acid = Math.floor(p.pollution / 15);
+                if (p.pollution >= 30) {
+                    p.ground -= acid * 2;
+                    p.surface -= acid;
+                    if (p.trees > 0 && acid >= 3) p.trees -= 1;
+                    dmgLog.push(`<span class="danger">【酸雨侵蚀】酸度 ${acid} 级！酸雨酸化土壤、伤害根系，地下水 -${acid*2}、地表水 -${acid}${acid >= 3 ? '，一棵树木枯萎' : ''}。</span>`);
+                } else if (p.trees >= 4) {
+                    p.ground += 8;
+                    dmgLog.push(`<span class="success">【林盾庇护】森林削弱了酸雨冲击，土壤过滤净化，地下水 +8。</span>`);
+                } else {
+                    dmgLog.push(`<span>城邦污染较低，酸雨影响有限。</span>`);
+                }
+            }
+            else if (evt.type === 'heavy_rain') {
+                if (p.trees >= 4) {
+                    let soak = p.trees * 4;
+                    p.ground += soak;
+                    dmgLog.push(`<span class="success">【甘霖蓄库】林冠截留暴雨、根系促下渗，${soak} 点降水化作地下水！</span>`);
+                } else if (p.trees >= 2) {
+                    p.surface += 18;
+                    dmgLog.push(`<span class="danger">【骤雨成涝】树木不足，丰沛降水多成地表径流，地表水 +18。</span>`);
+                } else {
+                    actualRain = -25; p.pollution += 8;
+                    dmgLog.push(`<span class="danger">【暴雨冲刷】裸地无根固土，甘霖反成泥石流，水土俱失！</span>`);
+                }
+            }
+            else if (evt.type === 'mega_drought') {
+                if (p.trees >= 5) {
+                    p.ground -= 12; p.surface = 0;
+                    dmgLog.push(`<span class="success">【绿荫锁水】树冠遮荫减少蒸发，根系锁住深层水脉，虽旱犹存。</span>`);
+                } else if (p.trees >= 2) {
+                    actualRain = -15;
+                    dmgLog.push(`<span class="danger">【旱情蔓延】植被稀疏，蒸腾微弱，水汽难成云雨，水分持续流失。</span>`);
+                } else {
+                    actualRain = -40;
+                    dmgLog.push(`<span class="danger">【赤地龟裂】几乎无植被蒸腾，天穹无水汽可凝，地表水被烈日榨干！</span>`);
+                }
+            }
+            else if (evt.type === 'bloom') {
+                if (p.trees >= 4) {
+                    actualRain += 20; p.gold += 30;
+                    dmgLog.push(`<span class="success">【万物生发】森林的蒸腾作用提高了大气湿度，引动天地灵气！</span>`);
+                } else dmgLog.push(`<span>植被稀疏，未能形成有效的大气水汽内循环。</span>`);
+            } 
+            else if (evt.type === 'storm') {
+                if (p.trees >= 4) {
+                    groundGain = 25; p.ground += groundGain;
+                    dmgLog.push(`<span class="success">【巨木之阵】茂密的茎叶减缓了雨水冲刷，土壤将暴雨转入地下，地下水 +${groundGain}！</span>`);
+                } else if (p.trees >= 2) {
+                    p.surface += 20; 
+                    dmgLog.push(`<span class="danger">【暴雨微涝】虽然有树木缓冲，但仍有大量降水形成地表径流流失。</span>`);
+                } else {
+                    actualRain = -20; p.pollution += 10;
+                    dmgLog.push(`<span class="danger">【水土流失】缺乏植被根系保护，暴雨冲刷表土化为泥石流，地下水未能得到补充！</span>`);
+                }
+            } 
+            else if (evt.type === 'drought') {
+                if (p.trees >= 4) {
+                    p.ground -= 10; p.surface = 0;
+                    dmgLog.push(`<span class="success">【地下水庇护】树冠减少蒸发，庞大的根系锁住深层水脉，安然度过危机。</span>`);
+                } else {
+                    actualRain = -30;
+                    dmgLog.push(`<span class="danger">【赤地千里】毫无遮掩！地表水瞬间蒸发，稀缺的地下水被彻底抽干！</span>`);
+                }
+            }
+            else if (evt.type === 'erosion') {
+                 if (p.trees >= 4) {
+                    p.ground += 5;
+                    dmgLog.push(`<span class="success">【固若金汤】狂风呼啸，但密集的根系如钢筋铁骨，死死锁住了水土！</span>`);
+                } else {
+                    p.ground -= 15; p.pollution += 10;
+                    dmgLog.push(`<span class="danger">【水土流失】狂风剥蚀！裸露的黄土漫天飞舞，泥沙俱下！水脉受创！</span>`);
+                }
+            }
+            else if (evt.type === 'transpiration') {
+                if (p.trees >= 5) {
+                    let vapor = p.trees * 4;
+                    p.surface += 6;
+                    actualEvap = Math.max(0, actualEvap - 30);
+                    p.vaporBonus = vapor;
+                    dmgLog.push(`<span class="success">【树冠遮荫】烈日当空，树冠如华盖罩住大地，地表水分得以保全；${vapor} 点水汽经叶片气孔蒸腾升入苍穹，化作来日甘霖的种子。</span>`);
+                } else {
+                    p.surface -= 12;
+                    dmgLog.push(`<span class="danger">【赤地蒸腾】失去树冠遮蔽，地表水在烈日下迅速蒸发；缺少蒸腾作用，天空也少了水汽的来源。</span>`);
+                }
+            }
+			else if (evt.type === 'sandstorm') {
+                //沙尘暴：树少则损失2棵树，全局污染+20；树≥4可减免
+                if(p.trees >= 4){
+                    dmgLog.push(`<span class="success">【沙尘暴来袭】茂密森林防风固沙，城邦躲过树木损毁，但空气中扬尘依旧带来少量污染。</span>`);
+                    p.pollution += 8;
+                }else{
+                    let lostTree = Math.min(2, p.trees);
+                    p.trees -= lostTree;
+                    p.pollution += 20;
+                    dmgLog.push(`<span class="danger">【沙尘暴肆虐】缺少防风林，狂风摧毁 ${lostTree} 棵树木，扬尘带来+20污染！</span>`);
+                    updateBroadcast(`🏜️警报！沙尘暴席卷 ${p.name}，黄沙漫天，树木遭到破坏！`);
+                }
+            }
+            else if (evt.type === 'nuclear_leak') {
+                p.pollution +=70;
+                let treeKillChance = 0.65;
+                let lostTree = 0;
+                while(Math.random() < treeKillChance && p.trees > 0){
+                    p.trees -=1;
+                    lostTree +=1;
+                }
+                p.ground -=20;
+                if(lostTree >0){
+                    dmgLog.push(`<span class="danger">【☢️核泄漏！】污染暴涨+70，辐射摧毁了 ${lostTree} 棵树木，地下水遭到辐射污染，地下水-20！</span>`);
+                }else{
+                    dmgLog.push(`<span class="danger">【☢️核泄漏！】污染暴涨+70，万幸林木全部存活，但地下水遭到辐射污染，地下水-20！</span>`);
+                }
+                updateBroadcast(`☢️重大灾难！${p.name}发生核泄漏事故，辐射尘埃四处飘散！`);
+            }
+            else if (evt.type === 'pollution_transport') {
+                //污染输送：遍历存活城邦，高污染输出、低污染接收
+                const aliveList = state.players.filter(x=>x.alive);
+                const highPoll = aliveList.filter(x=>x.pollution >=40);
+                const lowPoll = aliveList.filter(x=>x.pollution <35);
+                let transferLog = [];
+                for(const hp of highPoll){
+                    if(lowPoll.length ===0) break;
+                    let transferAmount = Math.floor(hp.pollution * 0.12); //转出自身12%污染
+                    if(transferAmount <3) continue;
+                    hp.pollution -= transferAmount;
+                    const receiver = lowPoll[Math.floor(Math.random()*lowPoll.length)];
+                    receiver.pollution += transferAmount;
+                    transferLog.push(`${hp.name}向外输出${transferAmount}污染，转移至${receiver.name}`);
+                }
+                if(transferLog.length>0){
+                    dmgLog.push(`<span>🌬️【大气污染输送】${transferLog.join("；")}</span>`);
+                }else{
+                    dmgLog.push(`<span>🌬️【大气污染输送】本区域没有明显高低污染差，几乎没有发生跨区域输送。</span>`);
+                }
+            }
+            else if (evt.type === 'karst') {
+                if (p.cave) {
+                    // 已有溶洞：地下水持续溶蚀岩层，溶洞扩大一段
+                    p.cave.size += 1;
+                    const oldWater = p.cave.water;
+                    if (p.cave.type === 'half') {
+                        p.cave.water = Math.min(10, p.cave.water + 2 + Math.floor(Math.random() * 3));
+                        p.ground += Math.max(0, p.cave.water - oldWater);
+                    } else if (p.cave.type === 'rich') {
+                        p.cave.water = Math.min(20, p.cave.water + 3);
+                        p.ground += Math.min(5, Math.max(0, p.cave.water - oldWater));
+                    }
+                    dmgLog.push(`<span>🕳️【岩溶侵蚀】地下水溶蚀岩层，溶洞扩大到 ${p.cave.size} 段，地下储水空间再 +10。</span>`);
+                    // 溶洞规模过大 → 失稳崩塌
+                    if (p.cave.size >= 4 && Math.random() < 0.6) {
+                        const inpour = Math.min(p.surface, 15); // 地表水顺井与露天溶洞灌入地下
+                        p.surface -= inpour; p.ground += inpour;
+                        const seep = Math.min(p.ground, 10);     // 地下水沿通道溢出地表
+                        p.ground -= seep; p.surface += 5;
+                        let lostTree = 0;
+                        if (p.trees > 0 && Math.random() < 0.5) { p.trees -= 1; lostTree = 1; }
+                        dmgLog.push(`<span class="danger">【溶洞崩塌】洞体失稳垮塌！${inpour} 点地表水顺井与溶洞灌入地下，${seep} 点地下水沿通道溢出${lostTree ? '，地面塌陷压毁 1 棵树' : ''}！</span>`);
+                        updateBroadcast(`🕳️ 警报！${p.name} 溶洞发生崩塌，地表水倒灌、地下水外泄！`);
+                    }
+                } else {
+                    // 未挖到溶洞：岩溶侵蚀累积下次挖洞概率，小概率直接溶出一个无水干溶洞
+                    p.caveChance += 0.10;
+                    if (Math.random() < 0.20) {
+                        p.cave = { type: 'none', size: 1, water: 0 };
+                        dmgLog.push(`<span>🕳️【岩溶侵蚀】岩层被地下水溶出一个无水小溶洞，继续钻井更易遇洞。</span>`);
+                    } else {
+                        dmgLog.push(`<span>🕳️【岩溶侵蚀】岩层悄然溶蚀，下次钻井挖到溶洞的概率上升了。</span>`);
+                    }
+                }
+            }
+
+
+            // 基础降水（加在地表水）
+            if (evt.type !== 'storm' && evt.type !== 'drought' && evt.type !== 'erosion' && evt.type !== 'mega_drought' && evt.type !== 'heavy_rain' && evt.type !== 'acid_rain') {
+                 p.surface += actualRain;
+                 if (p.vaporBonus) {
+                    dmgLog.push(`<span class="success">【水汽回馈】上一纪元蒸腾升空的 ${p.vaporBonus} 点水汽化作甘霖，降水增加！</span>`);
+                    p.vaporBonus = 0;
+                 }
+            }
+            
+            // 蒸发（优先扣地表水，地表水不够才扣地下水）
+            if (actualEvap < 0) actualEvap = 0;
+            let evapLoss = Math.min(p.surface, actualEvap); 
+            p.surface -= evapLoss;
+            let groundEvap = Math.max(0, actualEvap - evapLoss);
+            if (groundEvap > 0) {
+                // 井与溶洞是地下水出露、蒸发的通道：通道越多（井越多、溶洞越大）蒸发面越大
+                const conn = connectedWells(p);
+                if (conn > 0 || p.cave) {
+                    const wellBoost = 1 + conn * 0.08;
+                    const caveBoost = p.cave ? 1 + p.cave.size * 0.15 : 1;
+                    groundEvap = Math.round(groundEvap * wellBoost * caveBoost);
+                    p.ground -= groundEvap;
+                    const channel = (p.cave ? '溶洞' : '') + (conn > 0 ? (p.cave ? '与 ' : '') + conn + ' 口井' : '');
+                    dmgLog.push(`<span class="danger">（地表水已近干涸，烈日经${channel}继续蒸发了 ${groundEvap} 点地下水）</span>`);
+                } else {
+                    p.ground -= groundEvap;
+                    dmgLog.push(`<span class="danger">（地表水已近干涸，烈日继续侵蚀了 ${groundEvap} 点深层水分）</span>`);
+                }
+            }
+
+            // 已打通的井：一部分地表水经井道下渗补给地下水，井越多下渗通道越多
+            const connWell = connectedWells(p);
+            if (connWell > 0 && p.surface > 0) {
+                const soakRatio = Math.min(0.30, 0.12 + connWell * 0.04);
+                const soak = Math.min(p.surface, Math.round(p.surface * soakRatio));
+                p.surface -= soak; p.ground += soak;
+            }
+
+            if (ecoPenalty) {
+                p.ground -= 10;
+                dmgLog.push(`<span class="danger">（生态天罚：水分额外流失）</span>`);
+            }
+
+            // 数值限制
+            if (p.surface < 0) p.surface = 0;
+            if (p.ground < 0) p.ground = 0;
+            if (p.surface > 100) p.surface = 100;
+            if (p.ground > groundMax(p)) p.ground = groundMax(p);
+
+            // === 地表水失控导致水土流失 ===
+            if (p.surface > 60) {
+                let lostTree = Math.min(p.trees, 2);
+                p.trees -= lostTree;
+                let lostFac = p.factories > 0 ? 1 : 0;
+                if (lostFac) p.factories -= 1;
+                let lostGold = (lostFac ? 100 : 0) + lostTree * 20;
+                lostGold = Math.min(p.gold, lostGold);
+                p.gold -= lostGold;
+                p.surface = 30; // 强制泄洪
+                dmgLog.push(`<span class="danger">【洪涝灾害】地表水泛滥，水土流失！冲毁 ${lostTree} 棵树${lostFac ? '、摧毁 1 座工厂' : ''}，损失 ${lostGold} 金币！（不会致死）</span>`);
+                updateBroadcast(`🌊 警报！${p.name} 地表水泛滥，洪水冲走了树木${lostFac ? '与工厂' : ''}！`);
+            }
+
+            let newTotal = p.surface + p.ground;
+            let waterChange = newTotal - oldTotal;
+            let wc = Math.abs(waterChange).toFixed(1);
+
+            if (waterChange < 0) {
+                logs.push(`<div class="log-item">
+                    <b>${p.name}</b>：<span class="danger">总水脉 ${wc} ↓</span>
+                    <span class="meme">${dmgLog.join(' ')}</span>
+                </div>`);
+            } else {
+                logs.push(`<div class="log-item">
+                    <b>${p.name}</b>：<span class="success">总水脉 +${wc} ↑</span>
+                    <span class="meme">${dmgLog.join(' ')}</span>
+                </div>`);
+            }
+
+            if (newTotal <= 0) {
+                p.alive = false;
+                p.deathReason = `因遭遇【${evt.name}】的致命打击，且城邦植被稀缺，未能有效涵养水源，导致地下水与地表水被彻底榨干，生态系统崩溃。`;
+                logs.push(`<div class="log-item danger" style="text-align:center;">☠️ 【${p.name}】 水脉枯竭，化为死域，淘汰出局！</div>`);
+            } else if (p.pollution >= 100) {
+                p.pollution = 100; p.alive = false;
+                p.deathReason = `因遭遇【${evt.name}】催化，加之工厂长期毫无节制地排放废气废水，导致重度污染反噬城邦，生灵涂炭。`;
+                logs.push(`<div class="log-item danger" style="text-align:center;">☠️ 【${p.name}】 污染爆表，生态崩溃，淘汰出局！</div>`);
+            } else if (p.gold < 0) {
+                p.alive = false;
+                p.deathReason = `因遭遇【${evt.name}】的打击，且城邦财政赤字过于严重，导致资金链断裂，城邦宣告破产。`;
+                logs.push(`<div class="log-item danger" style="text-align:center;">☠️ 【${p.name}】 资不抵债，城邦破产，淘汰出局！</div>`);
+            }
+        });
+
+        let alivePlayers = state.players.filter(p => p.alive);
+        if(alivePlayers.length === 0) {
+            state.gameOver = true;
+            setTimeout(() => {
+                showFinalScreen();
+            }, 1000);
+            return; 
+        }
+
+        setTimeout(() => {
+            // 先渲染：让地表水/地下水与数值进度条开始变化
+            renderUI();
+            let finished = false;
+            const finish = () => {
+                if (finished) return;
+                finished = true;
+                document.getElementById('logContent').innerHTML = logs.join('');
+                document.querySelectorAll('#logContent .log-item').forEach((el, i) => el.style.animationDelay = (i * 0.1) + 's');
+                document.getElementById('scienceDecode').innerHTML = SCIENCE_DECODE[evt.type] || '';
+                let noteEl = document.getElementById('turnNote');
+                if (noteEl) noteEl.value = '';
+                document.getElementById('modal').classList.add('active');
+                btn.disabled = false;
+                btn.textContent = '⚡ 发动因果流转（结算）';
+            };
+            // 等所有水面高度动画（1.5s）结束后再弹结算页
+            const fills = Array.from(document.querySelectorAll('.anim-groundwater, .anim-surfacewater'));
+            const fallback = setTimeout(finish, 1900);
+            if (fills.length === 0) { clearTimeout(fallback); setTimeout(finish, 400); return; }
+            let done = 0;
+            fills.forEach(el => {
+                const h = (ev) => {
+                    if (ev.propertyName !== 'height') return;
+                    done++;
+                    el.removeEventListener('transitionend', h);
+                    if (done >= fills.length) { clearTimeout(fallback); finish(); }
+                };
+                el.addEventListener('transitionend', h);
+            });
+        }, 1500);
+    }
+
+    // === 结算页面与称号系统：候选池 + 去重，保证四人称号各不相同 ===
+    function titleCandidates(p) {
+        let pool = [];
+        if (!p.alive) {
+            if (p.deathReason.includes('枯竭')) {
+                pool = p.trees === 0
+                    ? ["🏜️ 旱魃传人", "🌵 沙海孤魂", "🪵 枯水之地的幽灵"]
+                    : ["🍂 干涸的园丁", "🪴 最后一株枯苗", "🌾 守望旱土的农人"];
+            } else if (p.deathReason.includes('污染')) {
+                pool = p.factories >= 3
+                    ? ["☣️ 生化毒王", "🧪 剧毒炼金师", "☢️ 辐射领主"]
+                    : ["💨 毒气制造机", "🌫️ 雾霾囚徒", "🦠 排污先锋"];
+            } else if (p.deathReason.includes('破产')) {
+                pool = p.gold <= -100
+                    ? ["📉 破产老赖", "🕳️ 负资产深渊", "💸 赤字狂魔"]
+                    : ["💸 败家之子", "🧾 账本焚毁者", "💔 资金链残骸"];
+            } else {
+                pool = ["💀 无名枯骨", "🕯️ 纪元遗民", "🪦 沉默的城邦"];
+            }
+            return pool;
+        }
+
+        // 存活玩家：按最突出的特征累积候选，越靠前越贴切
+        if (p.gold >= 800) pool.push("👑 赛博财阀", "💎 金脉执掌者", "🏦 黄金纪元主导者");
+        else if (p.gold >= 500) pool.push("💰 资本巨鳄", "🪙 铜臭大亨", "📈 逐利之王");
+        else if (p.gold >= 260) pool.push("🧮 精算领主", "🪙 稳健掌柜");
+
+        if (p.trees >= 10) pool.push("🌳 德鲁伊教主", "🌲 万林之主", "🍃 森林圣徒");
+        else if (p.trees >= 7) pool.push("🍀 森之守望者", "🌿 绿脉守护者");
+        else if (p.trees >= 4) pool.push("🌱 育苗人", "🪵 植树者");
+
+        if (p.pollution >= 70) pool.push("🌫️ 雾霾制造机", "☣️ 毒霾领主");
+        else if (p.pollution >= 50) pool.push("🏭 工业狂人", "🛢️ 黑烟巨匠");
+
+        if (p.factories >= 3) pool.push("🏗️ 工厂大亨", "⚙️ 钢铁意志");
+        if (p.trees >= 3 && p.factories >= 2) pool.push("⚖️ 端水大师", "🔀 平衡艺术家");
+        if (p.ground >= 70) pool.push("💧 深泉守望者", "🟤 地下水主");
+        if (p.surface >= 70) pool.push("🌊 波澜领主", "💦 洪流驾驭者");
+        if (p.gold < 50) pool.push("🥀 穷困潦倒的幸存者", "🪫 空钱包游侠");
+
+        pool.push("🛡️ 苟活大师", "🧭 纪元漂泊者", "🎭 无名幸存者", "🕰️ 时代见证人");
+        return pool;
+    }
+
+    function assignTitles(sortedPlayers) {
+        let used = new Set();
+        let result = {};
+        // 先给特征最鲜明（候选最贴合）的玩家分配，减少撞名
+        sortedPlayers.forEach(p => {
+            let candidates = titleCandidates(p);
+            let picked = candidates.find(t => !used.has(t)) || "🎭 独行者";
+            used.add(picked);
+            result[p.id] = picked;
+        });
+        return result;
+    }
+
+    const CROWN_SVG = `<svg class="winner-crown" viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+            <linearGradient id="crownGold" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fde68a"/><stop offset="45%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#b45309"/>
+            </linearGradient>
+        </defs>
+        <path d="M14 78 L8 26 L34 46 L60 12 L86 46 L112 26 L106 78 Z" fill="url(#crownGold)" stroke="#fef3c7" stroke-width="2.5" stroke-linejoin="round"/>
+        <rect x="14" y="76" width="92" height="12" rx="4" fill="url(#crownGold)" stroke="#fef3c7" stroke-width="2"/>
+        <circle cx="60" cy="26" r="7" fill="#ef4444" stroke="#fecaca" stroke-width="2"/>
+        <circle cx="34" cy="50" r="5" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5"/>
+        <circle cx="86" cy="50" r="5" fill="#4ade80" stroke="#dcfce7" stroke-width="1.5"/>
+        <circle cx="60" cy="82" r="4" fill="#a855f7" stroke="#e9d5ff" stroke-width="1.5"/>
+        <circle cx="34" cy="82" r="3" fill="#fff"/><circle cx="86" cy="82" r="3" fill="#fff"/>
+    </svg>`;
+
+    function showFinalScreen() {
+        // 存活优先：存活城邦一律排在淘汰城邦之前；同组内按综合分（金钱/地下水/洁净度加权）排序
+        let sortedPlayers = [...state.players].sort((a, b) => {
+            if (a.alive !== b.alive) return a.alive ? -1 : 1;
+            return calcScore(b) - calcScore(a);
+        });
+        let titles = assignTitles(sortedPlayers);
+        // 名次映射（存活优先 + 资金），用于决定卡片高低
+        let rankMap = {};
+        sortedPlayers.forEach((sp, i) => rankMap[sp.id] = i + 1);
+
+        // 横向按“游戏顺序”（棋盘原始顺序）排列；排名越高卡片越高，底部齐平、顶部错落
+        let gridHTML = state.players.map((p) => {
+            let rank = rankMap[p.id];
+            let isWinner = rank === 1;
+            let rankIcon = isWinner ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : '4';
+            let title = titles[p.id];
+            let isDead = !p.alive;
+            let cardHeight = 400 - (rank - 1) * 38; // 名次越高越高
+            const bd = scoreBreakdown(p);
+            
+            return `
+                <div class="final-card ${isDead ? 'dead' : ''} ${isWinner ? 'winner' : ''}" style="min-height:${cardHeight}px; animation-delay:${(rank-1)*0.15}s">
+                    ${isWinner ? CROWN_SVG + `<div class="winner-badge">★ 纪元霸主 ★</div>` : ''}
+                    <div class="final-rank">${rankIcon}</div>
+                    <div class="final-name">
+                        ${p.name}
+                        <span style="font-size:0.6em; color:${isDead ? 'var(--danger)' : 'var(--forest)'}">${isDead ? '已陨落' : '存活'}</span>
+                    </div>
+                    <div class="final-title">称号：${title}</div>
+                    <div class="final-data">
+                        <div class="final-data-row"><span>🏆 综合评分</span> <b style="color:var(--gold)">${bd.total.toFixed(1)}</b></div>
+                        <div class="final-data-row" style="font-size:0.82em; color:#cbd5e1;"><span>💰 资金 ${bd.money} ×${bd.wm.toFixed(2)}</span> <b style="color:var(--gold)">${bd.sMoney.toFixed(1)}</b></div>
+                        <div class="final-data-row" style="font-size:0.82em; color:#cbd5e1;"><span>🟤 地下水 ${bd.water} ×${bd.wg.toFixed(2)}</span> <b style="color:var(--water-ground)">${bd.sWater.toFixed(1)}</b></div>
+                        <div class="final-data-row" style="font-size:0.82em; color:#cbd5e1;"><span>🧼 洁净 ${bd.clean} ×${bd.wc.toFixed(2)}</span> <b style="color:var(--forest)">${bd.sClean.toFixed(1)}</b></div>
+                        <div class="final-data-row"><span>🌲 最终树木</span> <b style="color:var(--forest)">${p.trees} 棵</b></div>
+                        <div class="final-data-row"><span>☢️ 最终污染</span> <b style="color:var(--pollution)">${p.pollution}%</b></div>
+                        <div class="final-data-row"><span>🌊 剩余地表水</span> <b style="color:var(--water-surface)">${Math.round(p.surface)}</b></div>
+                    </div>
+                    ${isDead ? `<div class="final-death"><b>死因：</b>${p.deathReason}</div>` : `<div class="final-death" style="border-color:var(--forest); background:rgba(74,222,128,0.1); color:var(--forest)">在末日中幸存，成功留在了棋盘上！</div>`}
+                </div>
+            `;
+        }).join('');
+        
+        document.getElementById('final-grid').innerHTML = gridHTML;
+
+        let wsHTML = `<div class="fw-title">📜 课堂任务单 · 水循环思辨</div>
+            <div class="fw-q"><b>1.</b> 植物通过哪三条途径参与水循环？（提示：蒸腾、涵养水源、保持水土）</div>
+            <div class="fw-q"><b>2.</b> 同样一场暴雨，为什么有树的城邦能把水转入地下，没树的却水土流失？</div>
+            <div class="fw-q"><b>3.</b> 游戏里“蒸腾”曾被误写成灾害。现实中蒸腾到底起什么作用？</div>`;
+        if (state.notes.length) {
+            wsHTML += `<div class="fw-sub">你的纪元记录</div>` + state.notes.map(n => `<div class="fw-note"><b>纪元 ${n.turn}</b>：${escapeHTML(n.text)}</div>`).join('');
+        }
+        document.getElementById('finalWorksheet').innerHTML = wsHTML;
+        let champion = sortedPlayers[0];
+        const champScore = champion ? calcScore(champion) : 0;
+        renderFinalRecord(champScore, champion, champion ? champion.name : '');
+        document.getElementById('judgement-screen').classList.add('active');
+        sfxWin();
+    }
+
+    function playGlobalWeather(type) {
+        const body = document.body;
+        const flash = document.getElementById('lightning-flash');
+
+        body.classList.remove('weather-storm', 'weather-drought', 'weather-bloom', 'heatwave-active');
+        body.classList.add('shake');
+
+        if (type === 'storm' || type === 'erosion' || type === 'heavy_rain') {
+            body.classList.add('weather-storm');
+            let flashCount = 0;
+            let flashInt = setInterval(() => {
+                flash.classList.add('lightning-strike');
+                let bolt = document.createElement('div');
+                bolt.className = 'lightning-bolt';
+                bolt.style.left = (8 + Math.random() * 78) + '%';
+                bolt.innerHTML = '<svg viewBox="0 0 60 400" preserveAspectRatio="none"><path d="M35 0 L18 95 L40 95 L14 205 L38 205 L8 320 L34 320 L4 400" fill="none" stroke="#ffffff" stroke-width="4" stroke-linejoin="round"/></svg>';
+                document.body.appendChild(bolt);
+                setTimeout(() => { flash.classList.remove('lightning-strike'); bolt.remove(); }, 560);
+                flashCount++;
+                if (flashCount >= 4) clearInterval(flashInt);
+            }, 280);
+        } else if (type === 'drought' || type === 'transpiration' || type === 'mega_drought') {
+            body.classList.add('weather-drought', 'heatwave-active');
+        } else if (type === 'acid_rain') {
+            body.classList.add('weather-storm', 'weather-acid');
+        } else if (type === 'bloom' || type === 'eco_rain') {
+            body.classList.add('weather-bloom');
+		} else if (type === 'sandstorm') {
+            body.classList.add('weather-drought');
+        } else if (type === 'nuclear_leak') {
+            body.classList.add('weather-acid');
+        } else if (type === 'pollution_transport') {
+            body.classList.add('weather-storm');
+        } else if (type === 'karst') {
+            body.classList.add('weather-drought');
+        }
+
+
+        setTimeout(() => {
+            body.classList.remove('weather-storm', 'weather-drought', 'weather-bloom', 'heatwave-active', 'weather-acid');
+            body.classList.remove('shake');
+        }, 2000);
+
+        state.players.forEach(p => {
+            if(!p.alive) return;
+            let cycleBox = document.getElementById(`cycle-${p.id}`);
+            let rainBox = document.getElementById(`rain-${p.id}`);
+            if(!cycleBox || !rainBox) return;
+
+            cycleBox.classList.remove('area-storm', 'area-drought', 'area-transpiration');
+
+            if (type === 'storm' || type === 'normal' || type === 'invest' || type === 'eco_rain' || type === 'heavy_rain' || type === 'acid_rain') {
+                cycleBox.classList.add('area-storm');
+                if (type === 'acid_rain') cycleBox.classList.add('area-acid');
+                rainBox.style.opacity = 1;
+                rainBox.innerHTML = '';
+                let dropCount = type === 'storm' ? 40 : type === 'heavy_rain' ? 55 : type === 'acid_rain' ? 32 : 20;
+                for(let i=0; i<dropCount; i++){
+                    let drop = document.createElement('div');
+                    drop.className = 'rain-drop';
+                    drop.style.left = (Math.random() * 100) + '%';
+                    drop.style.animationDelay = (Math.random()*0.5) + 's';
+                    drop.style.height = type === 'storm' ? '30px' : type === 'heavy_rain' ? '38px' : '18px';
+                    if (type === 'acid_rain') { drop.style.background = '#a3e635'; drop.style.boxShadow = '0 0 8px #a3e635'; }
+                    rainBox.appendChild(drop);
+                }
+                for(let i=0; i<11; i++) {
+                    setTimeout(() => {
+                        let r = document.createElement('div');
+                        r.className = 'rain-ripple';
+                        r.style.left = (Math.random()*88 + 4) + '%';
+                        rainBox.appendChild(r);
+                        setTimeout(() => r.remove(), 820);
+                        let sp = document.createElement('div');
+                        sp.className = 'splash';
+                        sp.style.left = (Math.random()*88 + 4) + '%';
+                        sp.style.bottom = '8px';
+                        cycleBox.appendChild(sp);
+                        setTimeout(() => sp.remove(), 620);
+                    }, 140 + i * 150);
+                }
+            } else if (type === 'drought' || type === 'pollution_wave' || type === 'mega_drought' || type === 'karst') {
+                cycleBox.classList.add('area-drought');
+            } else if (type === 'transpiration') {
+                cycleBox.classList.add('area-transpiration');
+                for(let i=0; i<18; i++) {
+                    setTimeout(() => createParticle(cycleBox, '💨', '地表蒸发', Math.random()*80 + 10, 60, 'steamUp'), i * 90);
+                }
+                if (p.trees >= 5) {
+                    for(let i=0; i<14; i++) {
+                        setTimeout(() => createParticle(cycleBox, '💧', '气孔蒸腾', Math.random()*80 + 10, 75, 'floatUp'), 300 + i * 100);
+                    }
+                }
+            } else if (type === 'bloom') {
+                for(let i=0; i<12; i++) {
+                    setTimeout(() => createParticle(cycleBox, '✨', '水汽升腾', Math.random()*80 + 10, 70, 'floatUp'), i * 120);
+                }
+            }
+
+            setTimeout(() => {
+				if (type === 'storm' && p.trees >= 4) {
+					for(let i=0; i<12; i++) setTimeout(() => createParticle(cycleBox, '💧', '下渗', Math.random()*80 + 10, 70, 'floatUp'), i * 110);
+				} else if (type === 'storm' && p.trees < 2) {
+					for(let i=0; i<12; i++) setTimeout(() => createParticle(cycleBox, '💦', '地表径流', 10 + Math.random()*80, 100, 'flowRight'), i * 110);
+				} else if (type === 'drought' && p.trees >= 4) {
+					for(let i=0; i<3; i++) setTimeout(() => createParticle(cycleBox, '🛡️', '树冠庇护', 50 + i*10, 60, 'floatUp'), 200 + i*250);
+				} else if (type === 'drought' && p.trees < 2) {
+					for(let i=0; i<8; i++) setTimeout(() => createParticle(cycleBox, '💨', '地表干裂', Math.random()*80 + 10, 20, 'flyAway'), i * 180);
+				} else if (type === 'erosion' && p.trees >= 4) {
+					for(let i=0; i<6; i++) setTimeout(() => createParticle(cycleBox, '🌿', '根系固土', Math.random()*80 + 10, 30, 'floatUp'), i * 160);
+				} else if (type === 'heavy_rain' && p.trees >= 4) {
+					for(let i=0; i<16; i++) setTimeout(() => createParticle(cycleBox, '💧', '林冠截留下渗', Math.random()*80 + 10, 68, 'floatUp'), i * 90);
+				} else if (type === 'acid_rain' && p.pollution >= 30) {
+					for(let i=0; i<12; i++) setTimeout(() => createParticle(cycleBox, '☣️', '酸雨侵蚀', Math.random()*80 + 10, 55, 'flyAway'), i * 130);
+				} else if (type === 'mega_drought' && p.trees < 2) {
+					for(let i=0; i<10; i++) setTimeout(() => createParticle(cycleBox, '🔥', '水汽枯竭', Math.random()*80 + 10, 25, 'flyAway'), i * 160);
+				} else if (type === 'sandstorm') {
+					for(let i=0; i<14; i++) setTimeout(() => createParticle(cycleBox, '🌪️', '沙尘飞扬', Math.random()*80 + 10, 45, 'flowRight'), i * 100);
+				} else if (type === 'air_pollution') {
+					for(let i=0; i<12; i++) setTimeout(() => createParticle(cycleBox, '🌫️', '灰霾扩散', Math.random()*80 + 10, 50, 'floatUp'), i * 120);
+				} else if (type === 'nuclear_leak') {
+					for(let i=0; i<10; i++) setTimeout(() => createParticle(cycleBox, '☢️', '辐射飘散', Math.random()*80 + 10, 40, 'flyAway'), i * 140);
+				} else if (type === 'karst') {
+					for(let i=0; i<10; i++) setTimeout(() => createParticle(cycleBox, '🕳️', '岩层溶蚀', Math.random()*80 + 10, 25, 'flyAway'), i * 150);
+				}
+			}, 300);
+
+
+            setTimeout(() => {
+                rainBox.style.opacity = 0;
+                cycleBox.classList.remove('area-storm', 'area-drought', 'area-transpiration');
+            }, 1700);
+        });
+    }
+
+    function createParticle(parent, icon, text, left, bottom, animName) {
+        let el = document.createElement('div');
+        el.className = animName === 'flowRight' ? 'fx-runoff' : (animName === 'flyAway' ? 'fx-dust' : (animName === 'steamUp' ? 'fx-steam' : (animName === 'sparkBurst' ? 'fx-spark' : 'fx-particle')));
+        el.innerHTML = `${icon}<br><span style="font-size:10px">${text}</span>`;
+        el.style.left = left + '%';
+        el.style.bottom = (220 - bottom) + 'px';
+        el.style.animationName = animName;
+        parent.appendChild(el);
+        setTimeout(() => el.remove(), 1700);
+    }
+
+    // === V7 最高分纪录系统（localStorage 持久化，按综合分排行） ===
+	const RECORD_KEY = 'shuimai_era_highscores_v1';
+	const MAX_RECORDS = 10;
+	let memoryRecords = { list: [] };
+	let pendingRecordScore = null;      // 待录入的综合分
+	let pendingRecordPlayer = null;      // 待录入玩家的快照（金钱/地下水/污染）
+
+	function escapeHTML(str) {
+		if (!str) return '';
+		return String(str)
+			.replaceAll('&', '&amp;')
+			.replaceAll('<', '&lt;')
+			.replaceAll('>', '&gt;')
+			.replaceAll('"', '&quot;')
+			.replaceAll("'", '&#039;');
+	}
+
+	function loadRecords() {
+		let data = { list: [] };
+		try {
+			let raw = window.localStorage.getItem(RECORD_KEY);
+			if (raw) {
+				const parsed = JSON.parse(raw);
+				if (parsed && Array.isArray(parsed.list)) {
+					data = parsed;
+				}
+			}
+		} catch (e) {
+			data = memoryRecords;
+		}
+		if (!data || !Array.isArray(data.list)) data = { list: [] };
+		data.list = data.list.slice(0, MAX_RECORDS);
+		memoryRecords = data;
+		return data;
+	}
+
+	function saveRecords(data) {
+		memoryRecords = JSON.parse(JSON.stringify(data));
+		try {
+			window.localStorage.setItem(RECORD_KEY, JSON.stringify(data));
+			return true;
+		} catch (e) {
+			return false;
+		}
+	}
+
+	function getHighScore(data) {
+		return (data.list && data.list.length) ? data.list[0].score : null;
+	}
+
+	function isNewRecord(score) {
+		let high = getHighScore(loadRecords());
+		return high === null || Number(score) > Number(high);
+	}
+
+	function renderRulesRecord() {
+		let el = document.getElementById('rules-record');
+		if (!el) return;
+		let data = loadRecords();
+		if (!data.list.length) {
+			el.innerHTML = '🏆 最高纪录：<b>尚无纪录</b>，等你来创造！' +
+				'<button class="record-link" onclick="showHonorBoard()">荣誉榜</button>';
+		} else {
+			let r = data.list[0];
+			el.innerHTML = `🏆 最高综合分：<b>${Number(r.score).toFixed(1)}</b> · ${escapeHTML(r.className)} ${escapeHTML(r.name)}（${escapeHTML(r.city)}）` +
+				`<button class="record-link" onclick="showHonorBoard()">荣誉榜</button>`;
+		}
+	}
+
+	function renderFinalRecord(winnerScore, winner, winnerName) {
+		let el = document.getElementById('record-panel');
+		if (!el) return;
+		let data = loadRecords();
+		let high = getHighScore(data);
+		const scoreText = Number(winnerScore).toFixed(1);
+		const wMoney = winner ? winner.gold : 0;
+		const wGround = winner ? Math.round(winner.ground) : 0;
+		const wPol = winner ? Math.round(winner.pollution) : 0;
+		if (high === null || Number(winnerScore) > Number(high)) {
+			pendingRecordScore = Number(winnerScore);
+			pendingRecordPlayer = winner;
+			el.innerHTML = `
+				<div class="record-panel">
+					<div class="rp-title">🎉 恭喜！打破最高纪录！</div>
+					<div class="rp-score">本局霸主 ${escapeHTML(winnerName)} 综合分 <b>${scoreText}</b> 登顶（💰${wMoney} · 🟤${wGround} · ☢️${wPol}%）</div>
+					<div class="record-fields">
+						<label>班级：<input id="record-class" maxlength="16" placeholder="如：初二3班"></label>
+						<label>称呼：<input id="record-name" maxlength="12" placeholder="如：张三"></label>
+					</div>
+					<button class="record-submit" onclick="submitRecord()">🏆 刻上荣誉榜</button>
+				</div>`;
+		} else {
+			let r = data.list[0];
+			pendingRecordScore = null;
+			pendingRecordPlayer = null;
+			el.innerHTML = `
+				<div class="record-panel normal">
+					<div class="rp-title">🏆 历史最高纪录：${Number(r.score).toFixed(1)} 分</div>
+					<div class="rp-score">由 ${escapeHTML(r.className)} ${escapeHTML(r.name)} 于 ${escapeHTML(r.date)} 创下 · 本局 ${scoreText} 分未能超越</div>
+					<button class="record-link" onclick="showHonorBoard()">查看完整荣誉榜</button>
+				</div>`;
+		}
+	}
+
+	function submitRecord() {
+		if (pendingRecordScore === null || !pendingRecordPlayer) return;
+		const cls = (document.getElementById('record-class').value || '').trim();
+		const name = (document.getElementById('record-name').value || '').trim() || '无名领主';
+		const p = pendingRecordPlayer;
+		const entry = {
+			score: Math.round(pendingRecordScore * 10) / 10,
+			money: p.gold,
+			ground: Math.round(p.ground),
+			pollution: Math.round(p.pollution),
+			className: cls,
+			name: name,
+			city: p.name,
+			date: new Date().toLocaleDateString()
+		};
+		const data = loadRecords();
+		data.list.push(entry);
+		data.list.sort((a, b) => Number(b.score) - Number(a.score));
+		data.list = data.list.slice(0, MAX_RECORDS);
+		saveRecords(data);
+		pendingRecordScore = null;
+		pendingRecordPlayer = null;
+		renderRulesRecord();
+		showHonorBoard();
+		updateBroadcast(`🏆 ${name} 以 ${entry.score} 综合分刻上荣誉榜！`);
+	}
+
+    function showHonorBoard() {
+        let data = loadRecords();
+        let el = document.getElementById('honor-list');
+        if (!data.list.length) {
+            el.innerHTML = '<div class="honor-empty">尚无纪录，快去创造第一条吧！</div>';
+        } else {
+            el.innerHTML = data.list.map((r, i) => {
+                let medals = ['🥇', '🥈', '🥉'];
+                const meta = `💰${r.money ?? '-'} · 🟤${r.ground ?? '-'} · ☢️${r.pollution ?? '-'}%`;
+                return `<div class="honor-item">
+                    <div class="honor-rank">${medals[i] || (i + 1)}</div>
+                    <div class="honor-info">
+                        <div class="honor-who">${escapeHTML(r.name)} · ${escapeHTML(r.className)}</div>
+                        <div class="honor-meta">${escapeHTML(r.city)} · ${escapeHTML(r.date)} · ${meta}</div>
+                    </div>
+                    <div class="honor-score">${Number(r.score).toFixed(1)}<span style="font-size:0.7em;"> 分</span></div>
+                </div>`;
+            }).join('');
+        }
+        document.getElementById('honor-screen').classList.add('active');
+    }
+
+    function closeHonorBoard() {
+        document.getElementById('honor-screen').classList.remove('active');
+    }
+
+    function clearRecords() {
+        if (!confirm('确定要清空所有最高分纪录吗？此操作不可恢复。')) return;
+        saveRecords({ list: [] });
+        renderRulesRecord();
+        showHonorBoard();
+    }
+
+    function closeModal() {
+        let noteEl = document.getElementById('turnNote');
+        if (noteEl && noteEl.value.trim()) {
+            state.notes.push({ turn: state.turn, text: noteEl.value.trim() });
+        }
+        document.getElementById('modal').classList.remove('active');
+        if (state.gameOver) { return; }
+
+        state.turn++;
+        if (state.turn > maxTurns) { state.gameOver = true; showFinalScreen(); return; }
+
+        state.players.forEach(p => { if(p.alive) p.actionsLeft = 3; });
+        renderUI();
+    }
+
+    initGame();
+    renderUI();
+    renderRulesRecord();
+</script>
+</body>
+</html>
